@@ -8,6 +8,10 @@ import {
   startOfYear,
   endOfYear,
   subDays,
+  addDays,
+  addWeeks,
+  addMonths,
+  differenceInCalendarDays,
 } from 'date-fns';
 
 export interface DateRange {
@@ -62,3 +66,27 @@ export const rangeThisYear = (): DateRange => {
   const now = new Date();
   return { from: toISODate(startOfYear(now)), to: toISODate(endOfYear(now)) };
 };
+
+export const rangeWeekOf = (iso: string): DateRange => {
+  const d = parseISO(iso);
+  return {
+    from: toISODate(startOfWeek(d, { weekStartsOn: 1 })),
+    to: toISODate(endOfWeek(d, { weekStartsOn: 1 })),
+  };
+};
+
+export const rangeMonthOf = (iso: string): DateRange => {
+  const d = parseISO(iso);
+  return { from: toISODate(startOfMonth(d)), to: toISODate(endOfMonth(d)) };
+};
+
+export const addDaysISO = (iso: string, days: number): string => toISODate(addDays(parseISO(iso), days));
+
+export const addWeeksISO = (iso: string, weeks: number): string =>
+  toISODate(addWeeks(parseISO(iso), weeks));
+
+export const addMonthsISO = (iso: string, months: number): string =>
+  toISODate(addMonths(parseISO(iso), months));
+
+export const diffDaysISO = (fromISO: string, toISO: string): number =>
+  differenceInCalendarDays(parseISO(toISO), parseISO(fromISO));

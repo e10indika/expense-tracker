@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
+  Box,
   Button,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -9,6 +12,7 @@ import {
   TableFooter,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -29,12 +33,31 @@ import { buildGridCsv } from '../exportGridCsv';
 import { createDefaultGridFilter, resolveGridRange } from '../gridFilterState';
 import type { GridFilterState } from '../gridFilterState';
 
-const STICKY_FIRST_COLUMN = {
-  position: 'sticky',
-  left: 0,
-  bgcolor: 'background.paper',
-  zIndex: 1,
-} as const;
+// Sticky left column keeps the item name in view while scrolling horizontally.
+// Backgrounds must be opaque so scrolled cells don't bleed through.
+const stickyLeft = (zIndex: number) =>
+  ({ position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex }) as const;
+
+const NUMERIC = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
+const GROUP_DIVIDER = { borderLeft: '1px solid', borderColor: 'divider' } as const;
+
+interface SummaryStatProps {
+  label: string;
+  value: string;
+}
+
+function SummaryStat({ label, value }: SummaryStatProps) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="overline" color="text.secondary" noWrap>
+        {label}
+      </Typography>
+      <Typography variant="h5" sx={{ lineHeight: 1.15 }} noWrap>
+        {value}
+      </Typography>
+    </Box>
+  );
+}
 
 export function ExpenseGridPage() {
   const [filterState, setFilterState] = useState<GridFilterState>(createDefaultGridFilter);
@@ -71,51 +94,84 @@ export function ExpenseGridPage() {
     </Button>
   );
 
-  return (
-    <PageContainer
-      title="Item Grid"
-      subtitle="Items by date, with per-item and daily totals"
-      actions={exportButton}
-    >
-      <GridFilterBar value={filterState} onChange={setFilterState} />
+  let content: ReactNode;
+  if (isError) {
+    content = (
+      <ErrorState
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
+    );
+  } else if (isLoading) {
+    content = <LoadingState label="Building the grid…" />;
+  } else if (grid.rows.length === 0) {
+    content = (
+      <EmptyState
+        icon={<ReceiptLongIcon sx={{ fontSize: 40 }} />}
+        title="No expenses in this period"
+        description="Use the arrows to browse other periods, or add expenses to see the grid."
+      />
+    );
+  } else {
+    content = (
+      <>
+        <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
+          <Stack direction="row" spacing={{ xs: 4, sm: 6 }} sx={{ flexWrap: 'wrap', rowGap: 2 }}>
+            <SummaryStat label="Total spend" value={formatAmount(grid.grandTotal)} />
+            <SummaryStat label="Items" value={String(grid.rows.length)} />
+            <SummaryStat label="Days" value={String(grid.dates.length)} />
+          </Stack>
+        </Paper>
 
-      {isError ? (
-        <ErrorState
-          message={error instanceof Error ? error.message : undefined}
-          onRetry={() => void refetch()}
-        />
-      ) : isLoading ? (
-        <LoadingState label="Building the grid…" />
-      ) : grid.rows.length === 0 ? (
-        <EmptyState
-          icon={<ReceiptLongIcon sx={{ fontSize: 40 }} />}
-          title="No expenses in this period"
-          description="Pick a different period or add expenses to see the grid."
-        />
-      ) : (
-        <Paper variant="outlined">
+        <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
           <TableContainer sx={{ maxHeight: '70vh' }}>
             <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
-                  <TableCell rowSpan={2} sx={{ ...STICKY_FIRST_COLUMN, fontWeight: 700 }}>
+                  <TableCell rowSpan={2} sx={{ ...stickyLeft(3), fontWeight: 700 }}>
                     Item
                   </TableCell>
                   {grid.dates.map((date) => (
-                    <TableCell key={date} colSpan={2} align="center" sx={{ fontWeight: 700 }}>
-                      {formatColumnDate(date)}
+                    <TableCell
+                      key={date}
+                      colSpan={2}
+                      align="center"
+                      sx={{ ...GROUP_DIVIDER, py: 1 }}
+                    >
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', lineHeight: 1.1, textTransform: 'uppercase' }}
+                      >
+                        {formatDisplayDate(date, 'EEE')}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.25 }}>
+                        {formatDisplayDate(date, 'MMM d')}
+                      </Typography>
                     </TableCell>
                   ))}
-                  <TableCell rowSpan={2} align="right" sx={{ fontWeight: 700 }}>
+                  <TableCell
+                    rowSpan={2}
+                    align="right"
+                    sx={{ ...GROUP_DIVIDER, fontWeight: 700, color: 'primary.main' }}
+                  >
                     Total
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   {grid.dates.map((date) => [
-                    <TableCell key={`${date}-qty`} align="right">
+                    <TableCell
+                      key={`${date}-qty`}
+                      align="right"
+                      sx={{ ...GROUP_DIVIDER, color: 'text.secondary', fontWeight: 600 }}
+                    >
                       Qty
                     </TableCell>,
-                    <TableCell key={`${date}-price`} align="right">
+                    <TableCell
+                      key={`${date}-price`}
+                      align="right"
+                      sx={{ color: 'text.secondary', fontWeight: 600 }}
+                    >
                       Price
                     </TableCell>,
                   ])}
@@ -124,42 +180,66 @@ export function ExpenseGridPage() {
               <TableBody>
                 {grid.rows.map((row) => (
                   <TableRow key={row.item} hover>
-                    <TableCell sx={{ ...STICKY_FIRST_COLUMN, fontWeight: 500 }}>
-                      {row.item}
-                    </TableCell>
+                    <TableCell sx={{ ...stickyLeft(1), fontWeight: 500 }}>{row.item}</TableCell>
                     {grid.dates.map((date) => {
                       const cell = row.cells[date];
+                      const qtyText =
+                        cell && cell.qty !== undefined
+                          ? `${cell.qty}${cell.unit ? ` ${cell.unit}` : ''}`
+                          : '';
                       return [
-                        <TableCell key={`${date}-qty`} align="right">
-                          {cell && cell.qty !== undefined
-                            ? `${cell.qty}${cell.unit ? ` ${cell.unit}` : ''}`
-                            : ''}
+                        <TableCell
+                          key={`${date}-qty`}
+                          align="right"
+                          sx={{ ...GROUP_DIVIDER, ...NUMERIC, color: 'text.secondary' }}
+                        >
+                          {qtyText}
                         </TableCell>,
-                        <TableCell key={`${date}-price`} align="right">
+                        <TableCell key={`${date}-price`} align="right" sx={NUMERIC}>
                           {cell ? formatAmount(cell.amount) : ''}
                         </TableCell>,
                       ];
                     })}
-                    <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    <TableCell
+                      align="right"
+                      sx={{
+                        ...GROUP_DIVIDER,
+                        ...NUMERIC,
+                        fontWeight: 700,
+                        color: 'primary.main',
+                        bgcolor: 'action.hover',
+                      }}
+                    >
                       {formatAmount(row.total)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
-                <TableRow>
-                  <TableCell sx={{ ...STICKY_FIRST_COLUMN, fontWeight: 700 }}>Daily Total</TableCell>
+                <TableRow sx={{ '& td': { borderTop: '2px solid', borderColor: 'divider' } }}>
+                  <TableCell sx={{ ...stickyLeft(1), fontWeight: 700, color: 'text.primary' }}>
+                    Daily Total
+                  </TableCell>
                   {grid.dates.map((date) => (
                     <TableCell
                       key={date}
                       colSpan={2}
                       align="right"
-                      sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
+                      sx={{ ...GROUP_DIVIDER, ...NUMERIC, fontWeight: 700, color: 'text.primary' }}
                     >
                       {formatAmount(grid.dailyTotals[date] ?? 0)}
                     </TableCell>
                   ))}
-                  <TableCell align="right" sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      ...GROUP_DIVIDER,
+                      ...NUMERIC,
+                      fontWeight: 800,
+                      color: 'primary.main',
+                      bgcolor: 'action.hover',
+                    }}
+                  >
                     {formatAmount(grid.grandTotal)}
                   </TableCell>
                 </TableRow>
@@ -167,7 +247,18 @@ export function ExpenseGridPage() {
             </Table>
           </TableContainer>
         </Paper>
-      )}
+      </>
+    );
+  }
+
+  return (
+    <PageContainer
+      title="Item Grid"
+      subtitle="Items by date, with per-item and daily totals"
+      actions={exportButton}
+    >
+      <GridFilterBar value={filterState} onChange={setFilterState} />
+      {content}
     </PageContainer>
   );
 }
