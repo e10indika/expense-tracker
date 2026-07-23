@@ -37,9 +37,15 @@ export interface ExpenseQueryResult {
   total: number;
 }
 
+export interface ExpenseSuggestions {
+  items: string[];
+  stores: string[];
+}
+
 export interface ExpenseRepository extends CrudRepository<Expense, CreateExpense, UpdateExpense> {
   query(q: ExpenseQuery): Promise<ExpenseQueryResult>;
   getByDateRange(from: string, to: string): Promise<Expense[]>;
   countByCategory(categoryId: ID): Promise<number>;
   countByPaymentMethod(paymentMethodId: ID): Promise<number>;
+  suggestValues(): Promise<ExpenseSuggestions>;
 }

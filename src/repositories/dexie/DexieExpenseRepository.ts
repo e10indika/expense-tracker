@@ -8,6 +8,7 @@ import type {
   ExpenseRepository,
   ExpenseSort,
   ExpenseSortField,
+  ExpenseSuggestions,
 } from '../ExpenseRepository';
 import { newId } from '@/utils/id';
 import { NotFoundError } from '@/utils/errors';
@@ -79,6 +80,21 @@ export class DexieExpenseRepository implements ExpenseRepository {
     return this.db.expenses.where('paymentMethodId').equals(paymentMethodId).count();
   }
 
+  async suggestValues(): Promise<ExpenseSuggestions> {
+    const all = await this.db.expenses.toArray();
+    const items = new Set<string>();
+    const stores = new Set<string>();
+    for (const expense of all) {
+      const item = expense.item?.trim();
+      if (item) items.add(item);
+      const store = expense.store?.trim();
+      if (store) stores.add(store);
+    }
+    const sorted = (values: Set<string>): string[] =>
+      [...values].sort((a, b) => a.localeCompare(b));
+    return { items: sorted(items), stores: sorted(stores) };
+  }
+
   async query(q: ExpenseQuery): Promise<ExpenseQueryResult> {
     const filter = q.filter ?? {};
     const term = filter.search?.trim().toLowerCase() ?? '';
@@ -111,6 +127,7 @@ export class DexieExpenseRepository implements ExpenseRepository {
       amount: input.amount,
       date: input.date,
       paymentMethodId: input.paymentMethodId,
+      store: input.store,
       notes: input.notes,
       createdAt: now,
       updatedAt: now,
@@ -153,9 +170,10 @@ export class DexieExpenseRepository implements ExpenseRepository {
     if (searchMatch) {
       const inItem = e.item.toLowerCase().includes(searchMatch.term);
       const inNotes = e.notes ? e.notes.toLowerCase().includes(searchMatch.term) : false;
+      const inStore = e.store ? e.store.toLowerCase().includes(searchMatch.term) : false;
       const inCategory = searchMatch.categoryIds.has(e.categoryId);
       const inPayment = searchMatch.paymentMethodIds.has(e.paymentMethodId);
-      if (!inItem && !inNotes && !inCategory && !inPayment) return false;
+      if (!inItem && !inNotes && !inStore && !inCategory && !inPayment) return false;
     }
     return true;
   }

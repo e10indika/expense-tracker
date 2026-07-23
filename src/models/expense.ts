@@ -7,6 +7,7 @@ export interface Expense extends BaseEntity {
   amount: number;
   date: string; // yyyy-MM-dd
   paymentMethodId: ID;
+  store?: string;
   notes?: string;
 }
 
@@ -16,6 +17,7 @@ export const expenseInputSchema = z.object({
   amount: z.number().positive().finite(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   paymentMethodId: z.string().min(1),
+  store: z.string().trim().max(120).optional(),
   notes: z.string().max(1000).optional(),
 });
 

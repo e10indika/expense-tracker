@@ -17,6 +17,7 @@ export const queryKeys = {
     all: ['expenses'] as const,
     list: (params?: unknown) => ['expenses', 'list', params ?? null] as const,
     detail: (id: string) => ['expenses', 'detail', id] as const,
+    suggestions: ['expenses', 'suggestions'] as const,
   },
   categories: {
     all: ['categories'] as const,

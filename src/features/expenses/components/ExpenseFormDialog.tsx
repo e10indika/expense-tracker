@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -29,7 +30,7 @@ import { useSnackbar } from '@/app/providers/SnackbarProvider';
 import { useSettings } from '@/hooks/useSettings';
 import { useCategories } from '@/features/categories/hooks/useCategories';
 import { usePaymentMethods } from '@/features/paymentMethods/hooks/usePaymentMethods';
-import { useCreateExpense, useUpdateExpense } from '../hooks/useExpenses';
+import { useCreateExpense, useUpdateExpense, useExpenseSuggestions } from '../hooks/useExpenses';
 import { expenseInputSchema } from '@/models/expense';
 import type { Expense, ExpenseInput } from '@/models/expense';
 import { DEFAULT_SETTINGS } from '@/models/settings';
@@ -59,6 +60,7 @@ function buildDefaults(
       date: mode === 'duplicate' ? todayISO() : initial.date,
       categoryId: initial.categoryId,
       paymentMethodId: initial.paymentMethodId,
+      store: initial.store ?? '',
       notes: initial.notes ?? '',
     };
   }
@@ -68,6 +70,7 @@ function buildDefaults(
     date: todayISO(),
     categoryId: defaultCategoryId,
     paymentMethodId: defaultPaymentMethodId,
+    store: '',
     notes: '',
   };
 }
@@ -91,6 +94,10 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
   const { data: paymentMethodData } = usePaymentMethods();
   const createExpense = useCreateExpense();
   const updateExpense = useUpdateExpense();
+  const { data: suggestions } = useExpenseSuggestions();
+
+  const itemOptions = suggestions?.items ?? [];
+  const storeOptions = suggestions?.stores ?? [];
 
   const categories = categoryData ?? [];
   const paymentMethods = paymentMethodData ?? [];
@@ -133,6 +140,7 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
       date: values.date,
       categoryId: values.categoryId,
       paymentMethodId: values.paymentMethodId,
+      store: values.store && values.store.trim().length > 0 ? values.store.trim() : undefined,
       notes: values.notes && values.notes.trim().length > 0 ? values.notes.trim() : undefined,
     };
     try {
@@ -188,13 +196,30 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
           <DialogContent>
             <LocalizationProvider dateAdapter={AdapterDateFns}>
               <Stack spacing={2.5} sx={{ mt: 1 }}>
-                <TextField
-                  label="Item"
-                  fullWidth
-                  autoFocus
-                  error={Boolean(errors.item)}
-                  helperText={errors.item?.message ?? ' '}
-                  {...register('item')}
+                <Controller
+                  name="item"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <Autocomplete
+                      freeSolo
+                      autoHighlight
+                      handleHomeEndKeys
+                      options={itemOptions}
+                      value={field.value ?? ''}
+                      onChange={(_event, value) => field.onChange(value ?? '')}
+                      onInputChange={(_event, value) => field.onChange(value)}
+                      onBlur={field.onBlur}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Item"
+                          autoFocus
+                          error={Boolean(fieldState.error)}
+                          helperText={fieldState.error?.message ?? ' '}
+                        />
+                      )}
+                    />
+                  )}
                 />
 
                 <TextField
@@ -294,6 +319,32 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
                       </Select>
                       <FormHelperText>{fieldState.error?.message ?? ' '}</FormHelperText>
                     </FormControl>
+                  )}
+                />
+
+                <Controller
+                  name="store"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <Autocomplete
+                      freeSolo
+                      autoHighlight
+                      handleHomeEndKeys
+                      options={storeOptions}
+                      value={field.value ?? ''}
+                      onChange={(_event, value) => field.onChange(value ?? '')}
+                      onInputChange={(_event, value) => field.onChange(value)}
+                      onBlur={field.onBlur}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Store"
+                          placeholder="e.g. Walmart, Publix, Amazon"
+                          error={Boolean(fieldState.error)}
+                          helperText={fieldState.error?.message ?? 'Optional'}
+                        />
+                      )}
+                    />
                   )}
                 />
 

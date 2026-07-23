@@ -112,6 +112,12 @@ export function ExpenseDetailsDialog({
               </Stack>
             </DetailRow>
 
+            {expense.store ? (
+              <DetailRow label="Store">
+                <Typography variant="body1">{expense.store}</Typography>
+              </DetailRow>
+            ) : null}
+
             {expense.notes ? (
               <DetailRow label="Notes">
                 <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>

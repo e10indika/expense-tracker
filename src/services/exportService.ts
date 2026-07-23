@@ -12,6 +12,7 @@ export const CSV_HEADER: readonly string[] = [
   'Category',
   'Amount',
   'Payment Method',
+  'Store',
   'Notes',
 ];
 
@@ -28,6 +29,7 @@ export function buildExpensesCsv(
       categoryNameById.get(expense.categoryId) ?? '',
       expense.amount,
       paymentNameById.get(expense.paymentMethodId) ?? '',
+      expense.store ?? '',
       expense.notes ?? '',
     ]);
   }

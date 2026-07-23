@@ -112,6 +112,15 @@ export function ExpensesPage() {
           </Typography>
         ),
       }),
+      columnHelper.accessor('store', {
+        id: 'store',
+        header: 'Store',
+        cell: (info) => (
+          <Typography variant="body2" color="text.secondary">
+            {info.getValue() ?? '—'}
+          </Typography>
+        ),
+      }),
       columnHelper.accessor('categoryId', {
         id: 'category',
         header: 'Category',

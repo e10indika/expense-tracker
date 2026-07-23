@@ -114,6 +114,7 @@ export async function importExpensesFromCsv(
   const amountIdx = findCol('amount');
   const categoryIdx = findCol('category');
   const paymentIdx = findCol('payment method', 'payment');
+  const storeIdx = findCol('store');
   const notesIdx = findCol('notes', 'note');
 
   if (dateIdx < 0 || itemIdx < 0 || amountIdx < 0) {
@@ -194,6 +195,7 @@ export async function importExpensesFromCsv(
       const paymentName = paymentIdx >= 0 ? (row[paymentIdx] ?? '') : '';
       const categoryId = await resolveCategoryId(categoryName);
       const paymentMethodId = await resolvePaymentId(paymentName);
+      const store = storeIdx >= 0 ? (row[storeIdx] ?? '').trim() : '';
       const notes = notesIdx >= 0 ? (row[notesIdx] ?? '').trim() : '';
       const expense: CreateExpense = {
         item,
@@ -202,6 +204,7 @@ export async function importExpensesFromCsv(
         date,
         paymentMethodId,
       };
+      if (store !== '') expense.store = store;
       if (notes !== '') expense.notes = notes;
       toCreate.push(expense);
     } catch (error) {

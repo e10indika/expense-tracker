@@ -4,7 +4,11 @@ import { useRepositories } from '@/hooks/useRepositories';
 import { queryKeys } from '@/lib/queryKeys';
 import type { ID } from '@/models/common';
 import type { CreateExpense, Expense, UpdateExpense } from '@/models/expense';
-import type { ExpenseQuery, ExpenseQueryResult } from '@/repositories/ExpenseRepository';
+import type {
+  ExpenseQuery,
+  ExpenseQueryResult,
+  ExpenseSuggestions,
+} from '@/repositories/ExpenseRepository';
 
 export interface UpdateExpenseVariables {
   id: ID;
@@ -17,6 +21,14 @@ export function useExpenses(query: ExpenseQuery): UseQueryResult<ExpenseQueryRes
     queryKey: queryKeys.expenses.list(query),
     queryFn: () => expenses.query(query),
     placeholderData: (previous) => previous,
+  });
+}
+
+export function useExpenseSuggestions(): UseQueryResult<ExpenseSuggestions> {
+  const { expenses } = useRepositories();
+  return useQuery({
+    queryKey: queryKeys.expenses.suggestions,
+    queryFn: () => expenses.suggestValues(),
   });
 }
 
