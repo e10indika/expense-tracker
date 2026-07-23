@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-label="Expense Tracker">
+  <rect width="512" height="512" rx="112" fill="#4F46E5" />
+  <rect x="150" y="132" width="212" height="70" rx="18" fill="#A5B4FC" />
+  <rect x="104" y="176" width="304" height="180" rx="36" fill="#FFFFFF" />
+  <rect x="144" y="214" width="168" height="22" rx="11" fill="#C7CBF7" />
+  <circle cx="352" cy="286" r="28" fill="#4F46E5" />
+  <circle cx="352" cy="286" r="11" fill="#FFFFFF" />
+</svg>

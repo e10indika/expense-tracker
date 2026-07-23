@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import type { BaseEntity, ID } from './common';
+
+export interface Expense extends BaseEntity {
+  item: string;
+  categoryId: ID;
+  amount: number;
+  date: string; // yyyy-MM-dd
+  paymentMethodId: ID;
+  notes?: string;
+}
+
+export const expenseInputSchema = z.object({
+  item: z.string().trim().min(1).max(200),
+  categoryId: z.string().min(1),
+  amount: z.number().positive().finite(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  paymentMethodId: z.string().min(1),
+  notes: z.string().max(1000).optional(),
+});
+
+export type ExpenseInput = z.infer<typeof expenseInputSchema>;
+export type CreateExpense = ExpenseInput;
+export type UpdateExpense = Partial<ExpenseInput>;
