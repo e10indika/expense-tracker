@@ -41,7 +41,21 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+      
+      - name: Check build output
+        run: 
+          echo "Current directory!"
+          pwd
 
+          echo "Root files!"
+          ls -la
+
+          echo "Dist!"
+          ls -la dist || true
+
+          echo "Index files!"
+          find . -name index.html -type f
+          
       # 👇 Add this step
       - name: Create .nojekyll
         run: touch dist/.nojekyll
