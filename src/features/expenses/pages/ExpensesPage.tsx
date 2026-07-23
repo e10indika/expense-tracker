@@ -54,7 +54,7 @@ import { formatDisplayDate } from '@/utils/date';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import type { Expense } from '@/models/expense';
 
-const RIGHT_ALIGNED = new Set(['amount', 'actions']);
+const RIGHT_ALIGNED = new Set(['amount', 'qty', 'actions']);
 const alignFor = (columnId: string): 'left' | 'right' =>
   RIGHT_ALIGNED.has(columnId) ? 'right' : 'left';
 
@@ -152,6 +152,26 @@ export function ExpensesPage() {
             {formatAmount(info.getValue())}
           </Typography>
         ),
+      }),
+      columnHelper.accessor('qty', {
+        id: 'qty',
+        header: 'Qty',
+        cell: (info) => {
+          const qty = info.getValue();
+          if (qty === undefined) {
+            return (
+              <Typography variant="body2" color="text.secondary">
+                —
+              </Typography>
+            );
+          }
+          const unit = info.row.original.unit;
+          return (
+            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+              {unit ? `${qty} ${unit}` : qty}
+            </Typography>
+          );
+        },
       }),
       columnHelper.accessor('paymentMethodId', {
         id: 'paymentMethod',

@@ -112,6 +112,8 @@ export async function importExpensesFromCsv(
   const dateIdx = findCol('date');
   const itemIdx = findCol('purchase item', 'item');
   const amountIdx = findCol('amount');
+  const qtyIdx = findCol('qty', 'quantity');
+  const unitIdx = findCol('unit');
   const categoryIdx = findCol('category');
   const paymentIdx = findCol('payment method', 'payment');
   const storeIdx = findCol('store');
@@ -197,6 +199,10 @@ export async function importExpensesFromCsv(
       const paymentMethodId = await resolvePaymentId(paymentName);
       const store = storeIdx >= 0 ? (row[storeIdx] ?? '').trim() : '';
       const notes = notesIdx >= 0 ? (row[notesIdx] ?? '').trim() : '';
+      const qtyRaw = qtyIdx >= 0 ? (row[qtyIdx] ?? '').trim() : '';
+      const qtyValue = qtyRaw === '' ? NaN : Number(qtyRaw.replace(/[^0-9.]/g, ''));
+      const qty = Number.isFinite(qtyValue) && qtyValue > 0 ? qtyValue : undefined;
+      const unit = unitIdx >= 0 ? (row[unitIdx] ?? '').trim() : '';
       const expense: CreateExpense = {
         item,
         categoryId,
@@ -205,6 +211,8 @@ export async function importExpensesFromCsv(
         paymentMethodId,
       };
       if (store !== '') expense.store = store;
+      if (qty !== undefined) expense.qty = qty;
+      if (unit !== '') expense.unit = unit;
       if (notes !== '') expense.notes = notes;
       toCreate.push(expense);
     } catch (error) {

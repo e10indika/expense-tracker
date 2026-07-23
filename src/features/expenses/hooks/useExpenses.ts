@@ -32,6 +32,15 @@ export function useExpenseSuggestions(): UseQueryResult<ExpenseSuggestions> {
   });
 }
 
+export function useExpensesInRange(from: string, to: string): UseQueryResult<Expense[]> {
+  const { expenses } = useRepositories();
+  return useQuery({
+    queryKey: queryKeys.expenses.range(from, to),
+    queryFn: () => expenses.getByDateRange(from, to),
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useCreateExpense(): UseMutationResult<Expense, Error, CreateExpense> {
   const { expenses } = useRepositories();
   const queryClient = useQueryClient();

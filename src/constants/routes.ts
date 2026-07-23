@@ -4,6 +4,7 @@ export const ROUTES = {
   categories: '/categories',
   paymentMethods: '/payment-methods',
   analytics: '/analytics',
+  grid: '/grid',
   settings: '/settings',
 } as const;
 

@@ -125,6 +125,8 @@ export class DexieExpenseRepository implements ExpenseRepository {
       item: input.item,
       categoryId: input.categoryId,
       amount: input.amount,
+      qty: input.qty,
+      unit: input.unit,
       date: input.date,
       paymentMethodId: input.paymentMethodId,
       store: input.store,

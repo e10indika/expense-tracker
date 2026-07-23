@@ -14,6 +14,7 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import CategoryIcon from '@mui/icons-material/Category';
 import PaymentIcon from '@mui/icons-material/Payment';
 import BarChartIcon from '@mui/icons-material/BarChart';
+import TableChartIcon from '@mui/icons-material/TableChart';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
@@ -32,6 +33,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Categories', path: ROUTES.categories, icon: CategoryIcon },
   { label: 'Payment Methods', path: ROUTES.paymentMethods, icon: PaymentIcon },
   { label: 'Analytics', path: ROUTES.analytics, icon: BarChartIcon },
+  { label: 'Item Grid', path: ROUTES.grid, icon: TableChartIcon },
   { label: 'Settings', path: ROUTES.settings, icon: SettingsIcon },
 ];
 

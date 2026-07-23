@@ -76,6 +76,14 @@ export function ExpenseDetailsDialog({
               <Typography variant="h5">{formatAmount(expense.amount)}</Typography>
             </DetailRow>
 
+            {expense.qty !== undefined ? (
+              <DetailRow label="Quantity">
+                <Typography variant="body1">
+                  {expense.unit ? `${expense.qty} ${expense.unit}` : expense.qty}
+                </Typography>
+              </DetailRow>
+            ) : null}
+
             <DetailRow label="Date">
               <Typography variant="body1">{formatDisplayDate(expense.date, dateFormat)}</Typography>
             </DetailRow>

@@ -11,6 +11,7 @@ const PaymentMethodsPage = lazy(
   () => import('@/features/paymentMethods/pages/PaymentMethodsPage'),
 );
 const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'));
+const ExpenseGridPage = lazy(() => import('@/features/grid/pages/ExpenseGridPage'));
 const SettingsPage = lazy(() => import('@/features/settings/pages/SettingsPage'));
 const NotFoundPage = lazy(() => import('@/features/shared/pages/NotFoundPage'));
 
@@ -24,6 +25,7 @@ export const router = createHashRouter([
       { path: ROUTES.categories, element: <CategoriesPage /> },
       { path: ROUTES.paymentMethods, element: <PaymentMethodsPage /> },
       { path: ROUTES.analytics, element: <AnalyticsPage /> },
+      { path: ROUTES.grid, element: <ExpenseGridPage /> },
       { path: ROUTES.settings, element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

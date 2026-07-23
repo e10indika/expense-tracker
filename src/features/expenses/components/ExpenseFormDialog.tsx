@@ -35,6 +35,7 @@ import { expenseInputSchema } from '@/models/expense';
 import type { Expense, ExpenseInput } from '@/models/expense';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import { findCurrency } from '@/constants/currencies';
+import { QUANTITY_UNITS } from '@/constants/units';
 import { fromISODate, toISODate, todayISO } from '@/utils/date';
 import { ROUTES } from '@/constants/routes';
 
@@ -57,6 +58,8 @@ function buildDefaults(
     return {
       item: initial.item,
       amount: initial.amount,
+      qty: initial.qty,
+      unit: initial.unit ?? '',
       date: mode === 'duplicate' ? todayISO() : initial.date,
       categoryId: initial.categoryId,
       paymentMethodId: initial.paymentMethodId,
@@ -67,6 +70,8 @@ function buildDefaults(
   return {
     item: '',
     amount: undefined,
+    qty: undefined,
+    unit: '',
     date: todayISO(),
     categoryId: defaultCategoryId,
     paymentMethodId: defaultPaymentMethodId,
@@ -112,7 +117,6 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
     () => findCurrency(currencyCode)?.symbol ?? currencyCode,
     [currencyCode],
   );
-  const amountStep = decimals > 0 ? 1 / 10 ** decimals : 1;
 
   const {
     control,
@@ -137,6 +141,8 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
     const payload: ExpenseInput = {
       item: values.item.trim(),
       amount: values.amount,
+      qty: typeof values.qty === 'number' && values.qty > 0 ? values.qty : undefined,
+      unit: values.unit && values.unit.trim().length > 0 ? values.unit.trim() : undefined,
       date: values.date,
       categoryId: values.categoryId,
       paymentMethodId: values.paymentMethodId,
@@ -222,27 +228,90 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
                   )}
                 />
 
-                <TextField
-                  label="Amount"
-                  type="number"
-                  fullWidth
-                  error={Boolean(errors.amount)}
-                  helperText={errors.amount?.message ?? ' '}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">{currencySymbol}</InputAdornment>
-                      ),
-                    },
-                    htmlInput: {
-                      step: amountStep,
-                      min: 0,
-                      inputMode: 'decimal',
-                      'aria-label': 'Amount',
-                    },
+                <Controller
+                  name="amount"
+                  control={control}
+                  render={({ field, fieldState }) => {
+                    const display =
+                      typeof field.value === 'number' && Number.isFinite(field.value)
+                        ? field.value.toFixed(decimals)
+                        : '';
+                    return (
+                      <TextField
+                        label="Amount"
+                        fullWidth
+                        value={display}
+                        onChange={(event) => {
+                          const digits = event.target.value.replace(/\D/g, '');
+                          field.onChange(
+                            digits === '' ? undefined : parseInt(digits, 10) / 10 ** decimals,
+                          );
+                        }}
+                        onBlur={field.onBlur}
+                        error={Boolean(fieldState.error)}
+                        helperText={fieldState.error?.message ?? ' '}
+                        slotProps={{
+                          input: {
+                            startAdornment: (
+                              <InputAdornment position="start">{currencySymbol}</InputAdornment>
+                            ),
+                          },
+                          htmlInput: {
+                            inputMode: 'numeric',
+                            'aria-label': 'Amount',
+                          },
+                        }}
+                      />
+                    );
                   }}
-                  {...register('amount', { valueAsNumber: true })}
                 />
+
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  <TextField
+                    label="Quantity"
+                    type="number"
+                    fullWidth
+                    error={Boolean(errors.qty)}
+                    helperText={errors.qty?.message ?? 'Optional'}
+                    slotProps={{
+                      htmlInput: {
+                        step: 'any',
+                        min: 0,
+                        inputMode: 'decimal',
+                        'aria-label': 'Quantity',
+                      },
+                    }}
+                    {...register('qty', {
+                      setValueAs: (v) =>
+                        v === '' || v === null || v === undefined ? undefined : Number(v),
+                    })}
+                  />
+                  <Controller
+                    name="unit"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Autocomplete
+                        freeSolo
+                        autoHighlight
+                        handleHomeEndKeys
+                        fullWidth
+                        options={QUANTITY_UNITS}
+                        value={field.value ?? ''}
+                        onChange={(_event, value) => field.onChange(value ?? '')}
+                        onInputChange={(_event, value) => field.onChange(value)}
+                        onBlur={field.onBlur}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            label="Unit"
+                            error={Boolean(fieldState.error)}
+                            helperText={fieldState.error?.message ?? 'Optional'}
+                          />
+                        )}
+                      />
+                    )}
+                  />
+                </Stack>
 
                 <Controller
                   name="date"
