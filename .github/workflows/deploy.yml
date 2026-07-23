@@ -1,21 +1,15 @@
 name: Deploy to GitHub Pages
 
-# Builds the app and publishes the static output to GitHub Pages.
-# Runs on every push to `main`, and can be triggered manually.
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Permissions required by the official GitHub Pages deployment actions.
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment; don't cancel an in-progress run
-# so a completed deploy is never left half-published.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -23,6 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,7 +25,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
 
       - name: Install dependencies
@@ -43,17 +38,17 @@ jobs:
         run: npm test
 
       - name: Build
-        # VITE_BASE_PATH is set to `/<repo-name>/` automatically so the app's
-        # asset paths match wherever GitHub Pages serves it — no manual edits.
         run: npm run build
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
 
+      # 👇 Add this step
+      - name: Create .nojekyll
+        run: touch dist/.nojekyll
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
-          # Auto-enable Pages (with the "GitHub Actions" source) on the first
-          # run if it hasn't been enabled in Settings → Pages yet.
           enablement: true
 
       - name: Upload artifact
@@ -64,9 +59,11 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
