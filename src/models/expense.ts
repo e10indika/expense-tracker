@@ -11,7 +11,13 @@ export interface Expense extends BaseEntity {
   paymentMethodId: ID;
   store?: string;
   notes?: string;
+  // When true the expense is kept as a record but left out of every aggregate
+  // (Analytics, Dashboard, Item Grid). Absent means counted.
+  excludeFromAnalysis?: boolean;
 }
+
+export const isIncludedInAnalysis = (expense: Expense): boolean =>
+  expense.excludeFromAnalysis !== true;
 
 export const expenseInputSchema = z.object({
   item: z.string().trim().min(1).max(200),
@@ -23,6 +29,7 @@ export const expenseInputSchema = z.object({
   paymentMethodId: z.string().min(1),
   store: z.string().trim().max(120).optional(),
   notes: z.string().max(1000).optional(),
+  excludeFromAnalysis: z.boolean().optional(),
 });
 
 export type ExpenseInput = z.infer<typeof expenseInputSchema>;

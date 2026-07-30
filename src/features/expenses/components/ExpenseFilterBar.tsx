@@ -35,10 +35,12 @@ import {
 import { fromISODate, toISODate } from '@/utils/date';
 import type { ID } from '@/models/common';
 import {
+  ANALYSIS_FILTER_OPTIONS,
   DATE_PRESET_OPTIONS,
   SORT_OPTIONS,
 } from '../hooks/useExpenseListState';
 import type {
+  AnalysisFilterOption,
   DateRangePreset,
   ExpenseListFilters,
   SortOption,
@@ -54,6 +56,7 @@ interface ExpenseFilterBarProps {
   onCategoriesChange: (ids: ID[]) => void;
   onPaymentMethodsChange: (ids: ID[]) => void;
   onPriceRangeChange: (min: string, max: string) => void;
+  onAnalysisChange: (analysis: AnalysisFilterOption) => void;
   onSortChange: (sort: SortOption) => void;
   onClearAll: () => void;
 }
@@ -88,6 +91,7 @@ export function ExpenseFilterBar({
   onCategoriesChange,
   onPaymentMethodsChange,
   onPriceRangeChange,
+  onAnalysisChange,
   onSortChange,
   onClearAll,
 }: ExpenseFilterBarProps) {
@@ -348,6 +352,24 @@ export function ExpenseFilterBar({
                 </Select>
               </FormControl>
 
+              <FormControl size="small" sx={controlSx}>
+                <InputLabel id="expense-analysis-filter-label">Analysis</InputLabel>
+                <Select
+                  labelId="expense-analysis-filter-label"
+                  label="Analysis"
+                  value={filters.analysis}
+                  onChange={(event: SelectChangeEvent) =>
+                    onAnalysisChange(event.target.value as AnalysisFilterOption)
+                  }
+                >
+                  {ANALYSIS_FILTER_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
               <TextField
                 label="Min price"
                 type="number"
@@ -421,6 +443,16 @@ export function ExpenseFilterBar({
                   size="small"
                   label={priceChipLabel(filters)}
                   onDelete={() => onPriceRangeChange('', '')}
+                />
+              ) : null}
+              {filters.analysis !== 'all' ? (
+                <Chip
+                  size="small"
+                  label={
+                    ANALYSIS_FILTER_OPTIONS.find((option) => option.value === filters.analysis)
+                      ?.label ?? 'Analysis'
+                  }
+                  onDelete={() => onAnalysisChange('all')}
                 />
               ) : null}
               <Button size="small" color="inherit" onClick={onClearAll}>

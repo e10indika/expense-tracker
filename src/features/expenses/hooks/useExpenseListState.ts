@@ -33,6 +33,8 @@ export type SortOption =
   | 'category'
   | 'paymentMethod';
 
+export type AnalysisFilterOption = 'all' | 'included' | 'skipped';
+
 export interface ExpenseListFilters {
   search: string;
   datePreset: DateRangePreset;
@@ -42,6 +44,7 @@ export interface ExpenseListFilters {
   paymentMethodIds: ID[];
   minAmount: string;
   maxAmount: string;
+  analysis: AnalysisFilterOption;
 }
 
 export interface ExpenseListState {
@@ -74,6 +77,12 @@ export const DATE_PRESET_OPTIONS: readonly { value: DateRangePreset; label: stri
   { value: 'custom', label: 'Custom Range' },
 ];
 
+export const ANALYSIS_FILTER_OPTIONS: readonly { value: AnalysisFilterOption; label: string }[] = [
+  { value: 'all', label: 'All Transactions' },
+  { value: 'included', label: 'In Analysis' },
+  { value: 'skipped', label: 'Skipped' },
+];
+
 const SORT_MAP: Record<SortOption, ExpenseSort> = {
   newest: { field: 'date', direction: 'desc' },
   oldest: { field: 'date', direction: 'asc' },
@@ -93,6 +102,7 @@ export const INITIAL_FILTERS: ExpenseListFilters = {
   paymentMethodIds: [],
   minAmount: '',
   maxAmount: '',
+  analysis: 'all',
 };
 
 const INITIAL_STATE: ExpenseListState = {
@@ -109,6 +119,7 @@ type Action =
   | { type: 'setCategories'; ids: ID[] }
   | { type: 'setPaymentMethods'; ids: ID[] }
   | { type: 'setPriceRange'; min: string; max: string }
+  | { type: 'setAnalysis'; analysis: AnalysisFilterOption }
   | { type: 'setSort'; sort: SortOption }
   | { type: 'setPage'; page: number }
   | { type: 'setPageSize'; pageSize: number }
@@ -141,6 +152,8 @@ function reducer(state: ExpenseListState, action: Action): ExpenseListState {
         filters: { ...state.filters, minAmount: action.min, maxAmount: action.max },
         page: 0,
       };
+    case 'setAnalysis':
+      return { ...state, filters: { ...state.filters, analysis: action.analysis }, page: 0 };
     case 'setSort':
       return { ...state, sort: action.sort, page: 0 };
     case 'setPage':
@@ -160,6 +173,7 @@ export interface UseExpenseListStateResult {
   setCategories: (ids: ID[]) => void;
   setPaymentMethods: (ids: ID[]) => void;
   setPriceRange: (min: string, max: string) => void;
+  setAnalysis: (analysis: AnalysisFilterOption) => void;
   setSort: (sort: SortOption) => void;
   setPage: (page: number) => void;
   setPageSize: (pageSize: number) => void;
@@ -190,6 +204,10 @@ export function useExpenseListState(): UseExpenseListStateResult {
     (min: string, max: string) => dispatch({ type: 'setPriceRange', min, max }),
     [],
   );
+  const setAnalysis = useCallback(
+    (analysis: AnalysisFilterOption) => dispatch({ type: 'setAnalysis', analysis }),
+    [],
+  );
   const setSort = useCallback((sort: SortOption) => dispatch({ type: 'setSort', sort }), []);
   const setPage = useCallback((page: number) => dispatch({ type: 'setPage', page }), []);
   const setPageSize = useCallback(
@@ -206,6 +224,7 @@ export function useExpenseListState(): UseExpenseListStateResult {
     setCategories,
     setPaymentMethods,
     setPriceRange,
+    setAnalysis,
     setSort,
     setPage,
     setPageSize,
@@ -266,6 +285,8 @@ export function buildExpenseQuery(state: ExpenseListState): ExpenseQuery {
   const max = parseAmount(filters.maxAmount);
   if (max !== undefined) filter.maxAmount = max;
 
+  if (filters.analysis !== 'all') filter.analysis = filters.analysis;
+
   const hasFilter = Object.keys(filter).length > 0;
 
   return {
@@ -283,6 +304,7 @@ export function countActiveFilters(filters: ExpenseListFilters): number {
   if (filters.categoryIds.length > 0) count += 1;
   if (filters.paymentMethodIds.length > 0) count += 1;
   if (filters.minAmount.trim().length > 0 || filters.maxAmount.trim().length > 0) count += 1;
+  if (filters.analysis !== 'all') count += 1;
   return count;
 }
 

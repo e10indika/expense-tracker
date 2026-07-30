@@ -44,6 +44,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useDashboardStats } from '../hooks/useDashboardStats';
 import { formatDisplayDate } from '@/utils/date';
 import { cumulate } from '@/utils/timeBuckets';
+import { isIncludedInAnalysis } from '@/models/expense';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import { ROUTES } from '@/constants/routes';
 import type { Totals } from '@/repositories';
@@ -430,6 +431,9 @@ export function DashboardPage() {
                           >
                             {expense.item}
                           </Typography>
+                          {isIncludedInAnalysis(expense) ? null : (
+                            <Chip size="small" variant="outlined" color="warning" label="Skipped" />
+                          )}
                           {category ? (
                             <Chip
                               size="small"

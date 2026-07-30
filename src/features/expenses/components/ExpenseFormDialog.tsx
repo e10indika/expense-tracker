@@ -13,6 +13,7 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
+  FormControlLabel,
   FormHelperText,
   InputAdornment,
   InputLabel,
@@ -20,6 +21,7 @@ import {
   MenuItem,
   Select,
   Stack,
+  Switch,
   TextField,
 } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -65,6 +67,7 @@ function buildDefaults(
       paymentMethodId: initial.paymentMethodId,
       store: initial.store ?? '',
       notes: initial.notes ?? '',
+      excludeFromAnalysis: initial.excludeFromAnalysis === true,
     };
   }
   return {
@@ -77,6 +80,7 @@ function buildDefaults(
     paymentMethodId: defaultPaymentMethodId,
     store: '',
     notes: '',
+    excludeFromAnalysis: false,
   };
 }
 
@@ -148,6 +152,8 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
       paymentMethodId: values.paymentMethodId,
       store: values.store && values.store.trim().length > 0 ? values.store.trim() : undefined,
       notes: values.notes && values.notes.trim().length > 0 ? values.notes.trim() : undefined,
+      // Always explicit: an edit that re-includes an expense must overwrite the stored true.
+      excludeFromAnalysis: values.excludeFromAnalysis === true,
     };
     try {
       if (mode === 'edit' && initial) {
@@ -425,6 +431,29 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
                   error={Boolean(errors.notes)}
                   helperText={errors.notes?.message ?? 'Optional'}
                   {...register('notes')}
+                />
+
+                <Controller
+                  name="excludeFromAnalysis"
+                  control={control}
+                  render={({ field }) => (
+                    <FormControl>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={field.value !== true}
+                            onChange={(event) => field.onChange(!event.target.checked)}
+                            onBlur={field.onBlur}
+                          />
+                        }
+                        label="Include in analysis"
+                      />
+                      <FormHelperText>
+                        Turn off to keep this transaction as a record only — it stays out of
+                        Analytics, the Dashboard and the Item Grid.
+                      </FormHelperText>
+                    </FormControl>
+                  )}
                 />
               </Stack>
             </LocalizationProvider>

@@ -2,6 +2,9 @@ import type { CrudRepository } from './types';
 import type { ID } from '@/models/common';
 import type { CreateExpense, Expense, UpdateExpense } from '@/models/expense';
 
+// Undefined means "no constraint" — both analysed and skipped expenses match.
+export type AnalysisFilter = 'included' | 'skipped';
+
 export interface ExpenseFilter {
   search?: string;
   categoryIds?: ID[];
@@ -10,6 +13,7 @@ export interface ExpenseFilter {
   dateTo?: string;
   minAmount?: number;
   maxAmount?: number;
+  analysis?: AnalysisFilter;
 }
 
 export type ExpenseSortField =

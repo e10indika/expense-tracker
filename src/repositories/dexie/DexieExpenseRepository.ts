@@ -1,5 +1,6 @@
 import type { AppDatabase } from '@/storage/db';
 import type { ID } from '@/models/common';
+import { isIncludedInAnalysis } from '@/models/expense';
 import type { CreateExpense, Expense, UpdateExpense } from '@/models/expense';
 import type {
   ExpenseFilter,
@@ -131,6 +132,7 @@ export class DexieExpenseRepository implements ExpenseRepository {
       paymentMethodId: input.paymentMethodId,
       store: input.store,
       notes: input.notes,
+      excludeFromAnalysis: input.excludeFromAnalysis,
       createdAt: now,
       updatedAt: now,
     };
@@ -169,6 +171,8 @@ export class DexieExpenseRepository implements ExpenseRepository {
     }
     if (filter.minAmount !== undefined && e.amount < filter.minAmount) return false;
     if (filter.maxAmount !== undefined && e.amount > filter.maxAmount) return false;
+    if (filter.analysis === 'included' && !isIncludedInAnalysis(e)) return false;
+    if (filter.analysis === 'skipped' && isIncludedInAnalysis(e)) return false;
     if (searchMatch) {
       const inItem = e.item.toLowerCase().includes(searchMatch.term);
       const inNotes = e.notes ? e.notes.toLowerCase().includes(searchMatch.term) : false;

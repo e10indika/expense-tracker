@@ -31,6 +31,7 @@ export const storedExpenseSchema = z
     paymentMethodId: z.string().min(1),
     store: z.string().optional(),
     notes: z.string().optional(),
+    excludeFromAnalysis: z.boolean().optional(),
     createdAt: z.number().finite().optional(),
     updatedAt: z.number().finite().optional(),
   })
@@ -47,6 +48,7 @@ export const storedExpenseSchema = z
       paymentMethodId: e.paymentMethodId,
       store: e.store,
       notes: e.notes,
+      excludeFromAnalysis: e.excludeFromAnalysis,
       createdAt: e.createdAt ?? now,
       updatedAt: e.updatedAt ?? now,
     };

@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import {
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,6 +21,7 @@ import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { formatDisplayDate } from '@/utils/date';
 import { DEFAULT_SETTINGS } from '@/models/settings';
+import { isIncludedInAnalysis } from '@/models/expense';
 import type { Expense } from '@/models/expense';
 
 interface ExpenseDetailsDialogProps {
@@ -125,6 +127,19 @@ export function ExpenseDetailsDialog({
                 <Typography variant="body1">{expense.store}</Typography>
               </DetailRow>
             ) : null}
+
+            <DetailRow label="Analysis">
+              {isIncludedInAnalysis(expense) ? (
+                <Typography variant="body1">Included</Typography>
+              ) : (
+                <Chip
+                  size="small"
+                  color="warning"
+                  variant="outlined"
+                  label="Skipped — not counted in Analytics, Dashboard or Item Grid"
+                />
+              )}
+            </DetailRow>
 
             {expense.notes ? (
               <DetailRow label="Notes">

@@ -1,5 +1,6 @@
 import type { AppDatabase } from '@/storage/db';
 import type { ID } from '@/models/common';
+import { isIncludedInAnalysis } from '@/models/expense';
 import type { Expense } from '@/models/expense';
 import { sumMoney, roundMoney } from '@/utils/money';
 import {
@@ -32,7 +33,9 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
   }
 
   async getDashboardStats(): Promise<DashboardStats> {
-    const all = await this.db.expenses.toArray();
+    const stored = await this.db.expenses.toArray();
+    // Aggregates ignore skipped expenses; `recent` below stays a plain record list.
+    const all = stored.filter(isIncludedInAnalysis);
 
     const monthRange = rangeThisMonth();
     const monthRows = this.inRange(all, monthRange.from, monthRange.to);
@@ -58,7 +61,7 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
       mostExpensiveCategory: monthByCategory[0] ?? null,
       mostUsedPaymentMethod: this.maxByCount(monthByPayment),
       topCategories: monthByCategory.slice(0, 5),
-      recent: this.mostRecent(all, 5),
+      recent: this.mostRecent(stored, 5),
       last30DaysDaily: this.bucketize(last30Rows, 'day', last30.from, last30.to),
     };
   }
@@ -95,9 +98,10 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     return this.load(filter);
   }
 
+  // Every analytics read goes through here, so skipped expenses are excluded once.
   private async load(filter: AnalyticsFilter): Promise<Expense[]> {
     const rows = await this.loadByDateRange(filter.from, filter.to);
-    return rows.filter((e) => this.matchesFilter(e, filter));
+    return rows.filter((e) => isIncludedInAnalysis(e) && this.matchesFilter(e, filter));
   }
 
   private loadByDateRange(from?: string, to?: string): Promise<Expense[]> {

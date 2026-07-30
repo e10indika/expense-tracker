@@ -26,6 +26,7 @@ import { useExpensesInRange } from '@/features/expenses/hooks/useExpenses';
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { DEFAULT_SETTINGS } from '@/models/settings';
+import { isIncludedInAnalysis } from '@/models/expense';
 import { formatDisplayDate } from '@/utils/date';
 import { downloadTextFile } from '@/services/exportService';
 import { DrilldownDialog } from '@/features/drilldown/components/DrilldownDialog';
@@ -75,7 +76,11 @@ export function ExpenseGridPage() {
   const { data, isLoading, isError, error, refetch } = useExpensesInRange(range.from, range.to);
   const drilldownFilter = useMemo(() => ({ from: range.from, to: range.to }), [range]);
 
-  const grid = useMemo(() => buildExpenseGrid(data ?? [], decimals), [data, decimals]);
+  // The pivot is an aggregate view, so expenses marked as skipped stay out of it.
+  const grid = useMemo(
+    () => buildExpenseGrid((data ?? []).filter(isIncludedInAnalysis), decimals),
+    [data, decimals],
+  );
 
   const formatColumnDate = (iso: string): string => formatDisplayDate(iso, dateFormat);
 

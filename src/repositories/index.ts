@@ -34,6 +34,7 @@ export type { CrudRepository } from './types';
 export type {
   ExpenseRepository,
   ExpenseFilter,
+  AnalysisFilter,
   ExpenseSort,
   ExpenseSortField,
   ExpenseQuery,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Box,
   Button,
@@ -23,6 +23,8 @@ import EditIcon from '@mui/icons-material/EditOutlined';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import DoNotDisturbAltIcon from '@mui/icons-material/DoNotDisturbAltOutlined';
+import AnalyticsIcon from '@mui/icons-material/AnalyticsOutlined';
 import {
   createColumnHelper,
   flexRender,
@@ -37,7 +39,7 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { AppIcon } from '@/components/common/AppIcon';
 import { useSnackbar } from '@/app/providers/SnackbarProvider';
 import { useExpenseDialog } from '../context/ExpenseDialogProvider';
-import { useExpenses, useDeleteExpense } from '../hooks/useExpenses';
+import { useExpenses, useDeleteExpense, useUpdateExpense } from '../hooks/useExpenses';
 import {
   buildExpenseQuery,
   countActiveFilters,
@@ -52,6 +54,7 @@ import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { formatDisplayDate } from '@/utils/date';
 import { DEFAULT_SETTINGS } from '@/models/settings';
+import { isIncludedInAnalysis } from '@/models/expense';
 import type { Expense } from '@/models/expense';
 
 const RIGHT_ALIGNED = new Set(['amount', 'qty', 'actions']);
@@ -64,6 +67,7 @@ export function ExpensesPage() {
   const { openAdd, openEdit, openDuplicate, openView } = useExpenseDialog();
   const { notify } = useSnackbar();
   const deleteExpense = useDeleteExpense();
+  const updateExpense = useUpdateExpense();
 
   const categoryMap = useCategoryMap();
   const paymentMethodMap = usePaymentMethodMap();
@@ -79,6 +83,7 @@ export function ExpensesPage() {
     setCategories,
     setPaymentMethods,
     setPriceRange,
+    setAnalysis,
     setSort,
     setPage,
     setPageSize,
@@ -87,6 +92,28 @@ export function ExpensesPage() {
 
   const [confirmTarget, setConfirmTarget] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const toggleAnalysis = useCallback(
+    async (expense: Expense) => {
+      const skip = isIncludedInAnalysis(expense);
+      try {
+        await updateExpense.mutateAsync({
+          id: expense.id,
+          patch: { excludeFromAnalysis: skip },
+        });
+        notify({
+          message: skip ? 'Skipped in analysis' : 'Included in analysis',
+          severity: 'success',
+        });
+      } catch (err) {
+        notify({
+          message: err instanceof Error ? err.message : 'Could not update expense',
+          severity: 'error',
+        });
+      }
+    },
+    [updateExpense, notify],
+  );
 
   const query = useMemo(() => buildExpenseQuery(state), [state]);
   const { data, isLoading, isError, error, refetch, isFetching } = useExpenses(query);
@@ -107,9 +134,16 @@ export function ExpensesPage() {
         id: 'item',
         header: 'Item',
         cell: (info) => (
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {info.getValue()}
-          </Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {info.getValue()}
+            </Typography>
+            {isIncludedInAnalysis(info.row.original) ? null : (
+              <Tooltip title="Left out of Analytics, Dashboard and Item Grid">
+                <Chip size="small" label="Skipped" variant="outlined" color="warning" />
+              </Tooltip>
+            )}
+          </Stack>
         ),
       }),
       columnHelper.accessor('store', {
@@ -198,8 +232,22 @@ export function ExpensesPage() {
         header: 'Actions',
         cell: ({ row }) => {
           const expense = row.original;
+          const included = isIncludedInAnalysis(expense);
           return (
             <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+              <Tooltip title={included ? 'Skip in analysis' : 'Include in analysis'}>
+                <IconButton
+                  size="small"
+                  aria-label={included ? 'Skip expense in analysis' : 'Include expense in analysis'}
+                  onClick={() => void toggleAnalysis(expense)}
+                >
+                  {included ? (
+                    <DoNotDisturbAltIcon fontSize="small" />
+                  ) : (
+                    <AnalyticsIcon fontSize="small" color="warning" />
+                  )}
+                </IconButton>
+              </Tooltip>
               <Tooltip title="View">
                 <IconButton size="small" aria-label="View expense" onClick={() => openView(expense)}>
                   <VisibilityIcon fontSize="small" />
@@ -234,7 +282,16 @@ export function ExpensesPage() {
         },
       }),
     ],
-    [categoryMap, paymentMethodMap, formatAmount, dateFormat, openView, openEdit, openDuplicate],
+    [
+      categoryMap,
+      paymentMethodMap,
+      formatAmount,
+      dateFormat,
+      openView,
+      openEdit,
+      openDuplicate,
+      toggleAnalysis,
+    ],
   );
 
   const table = useReactTable({
@@ -300,6 +357,7 @@ export function ExpensesPage() {
             onCategoriesChange={setCategories}
             onPaymentMethodsChange={setPaymentMethods}
             onPriceRangeChange={setPriceRange}
+            onAnalysisChange={setAnalysis}
             onSortChange={setSort}
             onClearAll={clearAll}
           />
