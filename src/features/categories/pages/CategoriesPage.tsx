@@ -23,7 +23,6 @@ import SearchIcon from '@mui/icons-material/Search';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
-import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -120,11 +119,7 @@ export function CategoriesPage() {
   );
 
   return (
-    <PageContainer
-      title="Categories"
-      subtitle="Organise expenses into meaningful groups"
-      actions={addButton}
-    >
+    <>
       {isLoading ? (
         <LoadingState label="Loading categories…" />
       ) : isError ? (
@@ -171,6 +166,8 @@ export function CategoriesPage() {
                 <MenuItem value="oldest">Oldest</MenuItem>
               </Select>
             </FormControl>
+            <Box sx={{ display: { xs: 'none', sm: 'block' }, flexGrow: 1 }} />
+            {addButton}
           </Stack>
 
           {visible.length === 0 ? (
@@ -263,7 +260,7 @@ export function CategoriesPage() {
           if (!deleting) setConfirmTarget(null);
         }}
       />
-    </PageContainer>
+    </>
   );
 }
 

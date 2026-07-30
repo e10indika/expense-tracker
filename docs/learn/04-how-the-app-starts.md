@@ -191,7 +191,17 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <DashboardPage /> },      // the "/" home screen
       { path: ROUTES.expenses, element: <ExpensesPage /> },
-      { path: ROUTES.settings, element: <SettingsPage /> },
+      {
+        path: ROUTES.settings,                          // "/settings"
+        element: <SettingsLayout />,                    // shared header + tab bar
+        children: [
+          { index: true, element: <SettingsPage /> },   // "/settings"
+          { path: 'categories', element: <CategoriesPage /> },
+          { path: 'payment-methods', element: <PaymentMethodsPage /> },
+        ],
+      },
+      // old bookmarks still work — they bounce to the new addresses
+      { path: ROUTES.legacyCategories, element: <Navigate to={ROUTES.categories} replace /> },
       { path: '*', element: <NotFoundPage /> },          // anything else
     ],
   },
@@ -211,6 +221,31 @@ Let's read this:
 - `errorElement` is a safety net: if a screen crashes, this shows a friendly error page
   instead of a blank screen.
 
+### Routes inside routes: the Settings section
+
+Notice that `/settings` has `children` of its own. Categories and Payment Methods aren't
+top-level screens — they're **configuration** screens, so they live *inside* Settings as
+tabs:
+
+| Address | What you see |
+|---------|--------------|
+| `/settings` | Settings header + tabs, **General** tab selected |
+| `/settings/categories` | Settings header + tabs, **Categories** tab selected |
+| `/settings/payment-methods` | Settings header + tabs, **Payment Methods** tab selected |
+
+`SettingsLayout` is the parent: it draws the page title and the tab bar, then renders its
+own `<Outlet />` — the spot where whichever tab you picked appears. It's the same
+parent/child trick `AppLayout` uses, just one level deeper. That's why the header and tabs
+stay put while only the area below them swaps as you move between tabs.
+
+`{ index: true, element: <SettingsPage /> }` means "when the address is exactly
+`/settings`, show the General tab." An **index route** is the default child of its parent.
+
+The two `<Navigate>` entries handle the old addresses. Categories used to live at
+`/categories`, so anyone with an old bookmark is sent to `/settings/categories` instead of
+hitting the "page not found" screen. `replace` swaps the old address out of your browser
+history, so the Back button doesn't bounce you into a redirect loop.
+
 ### A neat detail: pages load only when needed
 
 At the top of `router.tsx`, each page is imported with `lazy(...)`:
@@ -222,7 +257,9 @@ const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPag
 **Lazy loading** means the code for a screen isn't downloaded until you actually visit it.
 This makes the app start faster — you don't download the Analytics charts code until you
 open Analytics. While a lazily-loaded page is fetching, the app shows a loading spinner
-(handled by a `Suspense` boundary inside `AppLayout`).
+(handled by a `Suspense` boundary inside `AppLayout`). `SettingsLayout` has a second, inner
+`Suspense` around its own `<Outlet />`, so switching tabs only spins the area below the
+tabs — the header and tab bar stay on screen.
 
 ---
 

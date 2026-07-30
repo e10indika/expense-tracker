@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createHashRouter } from 'react-router-dom';
+import { createHashRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RouteErrorBoundary } from '@/components/feedback/ErrorState';
 import { ROUTES } from '@/constants/routes';
@@ -12,6 +12,7 @@ const PaymentMethodsPage = lazy(
 );
 const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'));
 const ExpenseGridPage = lazy(() => import('@/features/grid/pages/ExpenseGridPage'));
+const SettingsLayout = lazy(() => import('@/features/settings/pages/SettingsLayout'));
 const SettingsPage = lazy(() => import('@/features/settings/pages/SettingsPage'));
 const NotFoundPage = lazy(() => import('@/features/shared/pages/NotFoundPage'));
 
@@ -22,11 +23,22 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: ROUTES.expenses, element: <ExpensesPage /> },
-      { path: ROUTES.categories, element: <CategoriesPage /> },
-      { path: ROUTES.paymentMethods, element: <PaymentMethodsPage /> },
       { path: ROUTES.analytics, element: <AnalyticsPage /> },
       { path: ROUTES.grid, element: <ExpenseGridPage /> },
-      { path: ROUTES.settings, element: <SettingsPage /> },
+      {
+        path: ROUTES.settings,
+        element: <SettingsLayout />,
+        children: [
+          { index: true, element: <SettingsPage /> },
+          { path: 'categories', element: <CategoriesPage /> },
+          { path: 'payment-methods', element: <PaymentMethodsPage /> },
+        ],
+      },
+      { path: ROUTES.legacyCategories, element: <Navigate to={ROUTES.categories} replace /> },
+      {
+        path: ROUTES.legacyPaymentMethods,
+        element: <Navigate to={ROUTES.paymentMethods} replace />,
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

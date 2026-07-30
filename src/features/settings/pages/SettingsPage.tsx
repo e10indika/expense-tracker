@@ -22,7 +22,6 @@ import UploadIcon from '@mui/icons-material/FileUploadOutlined';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweepOutlined';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import { useQueryClient } from '@tanstack/react-query';
-import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
@@ -273,26 +272,20 @@ export function SettingsPage() {
   };
 
   if (settingsQuery.isLoading) {
-    return (
-      <PageContainer title="Settings" subtitle="Tune the app to how you work">
-        <LoadingState label="Loading settings…" />
-      </PageContainer>
-    );
+    return <LoadingState label="Loading settings…" />;
   }
 
   if (settingsQuery.isError || !settings) {
     return (
-      <PageContainer title="Settings" subtitle="Tune the app to how you work">
-        <ErrorState
-          message={settingsQuery.error instanceof Error ? settingsQuery.error.message : undefined}
-          onRetry={() => void settingsQuery.refetch()}
-        />
-      </PageContainer>
+      <ErrorState
+        message={settingsQuery.error instanceof Error ? settingsQuery.error.message : undefined}
+        onRetry={() => void settingsQuery.refetch()}
+      />
     );
   }
 
   return (
-    <PageContainer title="Settings" subtitle="Tune the app to how you work">
+    <>
       <Stack spacing={3}>
         <Card>
           <CardHeader title="Appearance" subheader="Choose how the app looks" />
@@ -545,7 +538,7 @@ export function SettingsPage() {
         summary={importSummary}
         onClose={() => setSummaryOpen(false)}
       />
-    </PageContainer>
+    </>
   );
 }
 
