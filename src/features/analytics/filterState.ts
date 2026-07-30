@@ -16,6 +16,7 @@ export interface AnalyticsFilterState {
   customTo: string;
   categoryIds: ID[];
   paymentMethodIds: ID[];
+  stores: string[];
   granularity: TimeGranularity;
 }
 
@@ -47,6 +48,7 @@ export const createDefaultFilterState = (): AnalyticsFilterState => {
     customTo: initial.to,
     categoryIds: [],
     paymentMethodIds: [],
+    stores: [],
     granularity: 'day',
   };
 };
@@ -78,5 +80,6 @@ export const toAnalyticsFilter = (state: AnalyticsFilterState): AnalyticsFilter 
     to: range.to,
     categoryIds: state.categoryIds.length > 0 ? state.categoryIds : undefined,
     paymentMethodIds: state.paymentMethodIds.length > 0 ? state.paymentMethodIds : undefined,
+    stores: state.stores.length > 0 ? state.stores : undefined,
   };
 };

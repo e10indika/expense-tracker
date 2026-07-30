@@ -1,13 +1,10 @@
+import { useMemo } from 'react';
 import {
-  Box,
   Card,
   CardContent,
-  Checkbox,
-  Chip,
   FormControl,
   Grid,
   InputLabel,
-  ListItemText,
   MenuItem,
   Select,
   Stack,
@@ -19,12 +16,14 @@ import type { SelectChangeEvent } from '@mui/material';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { AppIcon } from '@/components/common/AppIcon';
 import { useCategories } from '@/features/categories/hooks/useCategories';
 import { usePaymentMethods } from '@/features/paymentMethods/hooks/usePaymentMethods';
+import { useExpenseSuggestions } from '@/features/expenses/hooks/useExpenses';
 import { fromISODate, toISODate, todayISO } from '@/utils/date';
 import { GRANULARITIES, PRESET_LABELS, PRESET_ORDER } from '../filterState';
 import type { AnalyticsFilterState, RangePreset } from '../filterState';
+import { MultiSelectFilter } from './MultiSelectFilter';
+import type { MultiSelectOption } from './MultiSelectFilter';
 import type { TimeGranularity } from '@/repositories';
 
 interface AnalyticsFilterBarProps {
@@ -35,23 +34,39 @@ interface AnalyticsFilterBarProps {
 export function AnalyticsFilterBar({ value, onChange }: AnalyticsFilterBarProps) {
   const { data: categories } = useCategories();
   const { data: paymentMethods } = usePaymentMethods();
-  const categoryList = categories ?? [];
-  const paymentList = paymentMethods ?? [];
+  const { data: suggestions } = useExpenseSuggestions();
+
+  const categoryOptions = useMemo<MultiSelectOption[]>(
+    () =>
+      (categories ?? []).map((category) => ({
+        value: category.id,
+        label: category.name,
+        icon: category.icon,
+        color: category.color,
+      })),
+    [categories],
+  );
+
+  const paymentOptions = useMemo<MultiSelectOption[]>(
+    () =>
+      (paymentMethods ?? []).map((method) => ({
+        value: method.id,
+        label: method.name,
+        icon: method.icon,
+        color: method.color,
+      })),
+    [paymentMethods],
+  );
+
+  const storeOptions = useMemo<MultiSelectOption[]>(
+    () => (suggestions?.stores ?? []).map((store) => ({ value: store, label: store })),
+    [suggestions],
+  );
 
   const update = (patch: Partial<AnalyticsFilterState>) => onChange({ ...value, ...patch });
 
   const handlePreset = (event: SelectChangeEvent) => {
     onChange({ ...value, preset: event.target.value as RangePreset });
-  };
-
-  const handleCategories = (event: SelectChangeEvent<string[]>) => {
-    const next = event.target.value;
-    update({ categoryIds: typeof next === 'string' ? next.split(',') : next });
-  };
-
-  const handlePayments = (event: SelectChangeEvent<string[]>) => {
-    const next = event.target.value;
-    update({ paymentMethodIds: typeof next === 'string' ? next.split(',') : next });
   };
 
   const handleGranularity = (_event: unknown, next: TimeGranularity | null) => {
@@ -112,83 +127,33 @@ export function AnalyticsFilterBar({ value, onChange }: AnalyticsFilterBarProps)
           ) : null}
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <FormControl fullWidth size="small">
-              <InputLabel id="analytics-category-label">Categories</InputLabel>
-              <Select
-                labelId="analytics-category-label"
-                label="Categories"
-                multiple
-                value={value.categoryIds}
-                onChange={handleCategories}
-                renderValue={(selected) =>
-                  selected.length === 0 ? (
-                    'All'
-                  ) : (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((id) => {
-                        const category = categoryList.find((c) => c.id === id);
-                        return (
-                          <Chip
-                            key={id}
-                            size="small"
-                            label={category?.name ?? 'Unknown'}
-                            sx={{ borderColor: `${category?.color ?? '#999'}66` }}
-                            variant="outlined"
-                          />
-                        );
-                      })}
-                    </Box>
-                  )
-                }
-              >
-                {categoryList.map((category) => (
-                  <MenuItem key={category.id} value={category.id}>
-                    <Checkbox checked={value.categoryIds.includes(category.id)} />
-                    <Box component="span" sx={{ display: 'inline-flex', mr: 1 }}>
-                      <AppIcon iconKey={category.icon} size={18} color={category.color} />
-                    </Box>
-                    <ListItemText primary={category.name} />
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <MultiSelectFilter
+              id="analytics-category"
+              label="Categories"
+              options={categoryOptions}
+              value={value.categoryIds}
+              onChange={(next) => update({ categoryIds: next })}
+            />
           </Grid>
 
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <FormControl fullWidth size="small">
-              <InputLabel id="analytics-payment-label">Payment methods</InputLabel>
-              <Select
-                labelId="analytics-payment-label"
-                label="Payment methods"
-                multiple
-                value={value.paymentMethodIds}
-                onChange={handlePayments}
-                renderValue={(selected) =>
-                  selected.length === 0 ? (
-                    'All'
-                  ) : (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((id) => {
-                        const method = paymentList.find((p) => p.id === id);
-                        return (
-                          <Chip key={id} size="small" label={method?.name ?? 'Unknown'} variant="outlined" />
-                        );
-                      })}
-                    </Box>
-                  )
-                }
-              >
-                {paymentList.map((method) => (
-                  <MenuItem key={method.id} value={method.id}>
-                    <Checkbox checked={value.paymentMethodIds.includes(method.id)} />
-                    <Box component="span" sx={{ display: 'inline-flex', mr: 1 }}>
-                      <AppIcon iconKey={method.icon} size={18} color={method.color} />
-                    </Box>
-                    <ListItemText primary={method.name} />
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <MultiSelectFilter
+              id="analytics-payment"
+              label="Payment methods"
+              options={paymentOptions}
+              value={value.paymentMethodIds}
+              onChange={(next) => update({ paymentMethodIds: next })}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <MultiSelectFilter
+              id="analytics-store"
+              label="Stores"
+              options={storeOptions}
+              value={value.stores}
+              onChange={(next) => update({ stores: next })}
+            />
           </Grid>
 
           <Grid size={{ xs: 12 }}>

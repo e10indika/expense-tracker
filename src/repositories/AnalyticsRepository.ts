@@ -6,6 +6,7 @@ export interface AnalyticsFilter {
   to?: string;
   categoryIds?: ID[];
   paymentMethodIds?: ID[];
+  stores?: string[];
 }
 
 export interface Totals {

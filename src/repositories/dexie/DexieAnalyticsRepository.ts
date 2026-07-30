@@ -133,6 +133,10 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     ) {
       return false;
     }
+    if (filter.stores && filter.stores.length > 0) {
+      const store = e.store?.trim();
+      if (!store || !filter.stores.includes(store)) return false;
+    }
     return true;
   }
 
