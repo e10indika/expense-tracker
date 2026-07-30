@@ -48,6 +48,7 @@ export type {
   Totals,
   CategoryTotal,
   PaymentMethodTotal,
+  ItemTotal,
   TimeBucket,
   TimeGranularity,
   DashboardStats,

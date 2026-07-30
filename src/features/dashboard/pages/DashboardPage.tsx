@@ -43,6 +43,7 @@ import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { useDashboardStats } from '../hooks/useDashboardStats';
 import { formatDisplayDate } from '@/utils/date';
+import { cumulate } from '@/utils/timeBuckets';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import { ROUTES } from '@/constants/routes';
 import type { Totals } from '@/repositories';
@@ -151,6 +152,14 @@ export function DashboardPage() {
   const trendSeries = useMemo<TimeSeriesDatum[]>(() => {
     if (!stats) return [];
     return stats.last30DaysDaily.map((bucket) => ({
+      label: formatDisplayDate(bucket.key, 'MMM d'),
+      value: bucket.total,
+    }));
+  }, [stats]);
+
+  const cumulativeSeries = useMemo<TimeSeriesDatum[]>(() => {
+    if (!stats) return [];
+    return cumulate(stats.last30DaysDaily).map((bucket) => ({
       label: formatDisplayDate(bucket.key, 'MMM d'),
       value: bucket.total,
     }));
@@ -360,6 +369,22 @@ export function DashboardPage() {
             isEmpty={trendSeries.length === 0}
           >
             <TimeSeriesChart data={trendSeries} formatValue={formatValue} variant="area" />
+          </ChartCard>
+        </Grid>
+
+        <Grid size={{ xs: 12 }}>
+          <ChartCard
+            title="Cumulative spend"
+            subtitle="Running total over the last 30 days"
+            isEmpty={cumulativeSeries.length === 0}
+            emptyMessage="No spending recorded in the last 30 days"
+          >
+            <TimeSeriesChart
+              data={cumulativeSeries}
+              formatValue={formatValue}
+              variant="area"
+              seriesName="Cumulative"
+            />
           </ChartCard>
         </Grid>
 

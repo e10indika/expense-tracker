@@ -16,6 +16,8 @@ import { ChartTooltip } from './ChartTooltip';
 export interface TimeSeriesDatum {
   label: string;
   value: number;
+  // Bucket key behind the point, passed back by onSelect.
+  id?: string;
 }
 
 interface TimeSeriesChartProps {
@@ -24,6 +26,7 @@ interface TimeSeriesChartProps {
   variant?: 'line' | 'area';
   color?: string;
   seriesName?: string;
+  onSelect?: (datum: TimeSeriesDatum) => void;
 }
 
 export function TimeSeriesChart({
@@ -32,6 +35,7 @@ export function TimeSeriesChart({
   variant = 'line',
   color,
   seriesName = 'Total',
+  onSelect,
 }: TimeSeriesChartProps) {
   const theme = useTheme();
   const gradientId = useId().replace(/:/g, '');
@@ -45,6 +49,19 @@ export function TimeSeriesChart({
       </Stack>
     );
   }
+
+  // Recharts reports the clicked category through the chart state, not the datum.
+  const handleChartClick = (state: { activeTooltipIndex?: unknown }) => {
+    if (!onSelect) return;
+    const index = state?.activeTooltipIndex;
+    const numeric = typeof index === 'number' ? index : Number(index);
+    if (!Number.isInteger(numeric)) return;
+    const datum = data[numeric];
+    if (datum) onSelect(datum);
+  };
+  const chartProps = onSelect
+    ? { onClick: handleChartClick, style: { cursor: 'pointer' } }
+    : undefined;
 
   const strokeColor = color ?? theme.palette.primary.main;
   const gridColor = theme.palette.divider;
@@ -79,7 +96,7 @@ export function TimeSeriesChart({
   return (
     <ResponsiveContainer width="100%" height="100%">
       {variant === 'area' ? (
-        <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }} {...chartProps}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={strokeColor} stopOpacity={0.35} />
@@ -100,7 +117,7 @@ export function TimeSeriesChart({
           />
         </AreaChart>
       ) : (
-        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }} {...chartProps}>
           {commonAxes}
           <Line
             type="monotone"

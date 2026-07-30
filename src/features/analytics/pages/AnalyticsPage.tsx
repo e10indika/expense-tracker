@@ -23,28 +23,22 @@ import {
 import type { AnalyticsFilterState } from '../filterState';
 import {
   useAnalyticsByCategory,
+  useAnalyticsByItem,
   useAnalyticsByPaymentMethod,
   useAnalyticsByTime,
   useAnalyticsTotals,
 } from '../hooks/useAnalytics';
+import { DrilldownDialog } from '@/features/drilldown/components/DrilldownDialog';
+import type { DrilldownSelection } from '@/features/drilldown/selection';
 import { useCategoryMap } from '@/features/categories/hooks/useCategories';
 import { usePaymentMethodMap } from '@/features/paymentMethods/hooks/usePaymentMethods';
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { formatDisplayDate } from '@/utils/date';
+import { bucketLabel, cumulate } from '@/utils/timeBuckets';
 import type { TimeGranularity } from '@/repositories';
 
-const timeLabel = (key: string, granularity: TimeGranularity): string => {
-  switch (granularity) {
-    case 'day':
-      return formatDisplayDate(key, 'MMM d');
-    case 'week':
-      return formatDisplayDate(key, 'MMM d');
-    case 'month':
-      return formatDisplayDate(`${key}-01`, 'MMM yyyy');
-    case 'year':
-      return key;
-  }
-};
+const TOP_ITEM_LIMIT = 12;
+const DRILL_HINT = 'Click for details';
 
 interface SummaryTileProps {
   icon: ReactNode;
@@ -85,6 +79,7 @@ function SummaryTile({ icon, label, value, color }: SummaryTileProps) {
 
 export function AnalyticsPage() {
   const [filterState, setFilterState] = useState<AnalyticsFilterState>(createDefaultFilterState);
+  const [selection, setSelection] = useState<DrilldownSelection | null>(null);
   const categoryMap = useCategoryMap();
   const paymentMethodMap = usePaymentMethodMap();
   const formatValue = useCurrencyFormatter();
@@ -95,6 +90,7 @@ export function AnalyticsPage() {
   const totalsQuery = useAnalyticsTotals(filter);
   const byCategoryQuery = useAnalyticsByCategory(filter);
   const byPaymentQuery = useAnalyticsByPaymentMethod(filter);
+  const byItemQuery = useAnalyticsByItem(filter, TOP_ITEM_LIMIT);
   const byTimeQuery = useAnalyticsByTime(filter, granularity);
   const byMonthQuery = useAnalyticsByTime(filter, 'month');
 
@@ -113,7 +109,7 @@ export function AnalyticsPage() {
   );
 
   const categoryBars = useMemo<BarDatum[]>(
-    () => categoryPie.map((d) => ({ label: d.label, value: d.value, color: d.color })),
+    () => categoryPie.map((d) => ({ id: d.id, label: d.label, value: d.value, color: d.color })),
     [categoryPie],
   );
 
@@ -132,14 +128,36 @@ export function AnalyticsPage() {
   );
 
   const paymentBars = useMemo<BarDatum[]>(
-    () => paymentPie.map((d) => ({ label: d.label, value: d.value, color: d.color })),
+    () => paymentPie.map((d) => ({ id: d.id, label: d.label, value: d.value, color: d.color })),
     [paymentPie],
+  );
+
+  const itemBars = useMemo<BarDatum[]>(
+    () =>
+      (byItemQuery.data ?? []).map((entry, index) => ({
+        id: entry.item,
+        label: entry.item,
+        value: entry.total,
+        color: seriesColor(index),
+      })),
+    [byItemQuery.data],
   );
 
   const trendSeries = useMemo<TimeSeriesDatum[]>(
     () =>
       (byTimeQuery.data ?? []).map((bucket) => ({
-        label: timeLabel(bucket.key, granularity),
+        id: bucket.key,
+        label: bucketLabel(bucket.key, granularity),
+        value: bucket.total,
+      })),
+    [byTimeQuery.data, granularity],
+  );
+
+  const cumulativeSeries = useMemo<TimeSeriesDatum[]>(
+    () =>
+      cumulate(byTimeQuery.data ?? []).map((bucket) => ({
+        id: bucket.key,
+        label: bucketLabel(bucket.key, granularity),
         value: bucket.total,
       })),
     [byTimeQuery.data, granularity],
@@ -148,11 +166,22 @@ export function AnalyticsPage() {
   const monthlyBars = useMemo<BarDatum[]>(
     () =>
       (byMonthQuery.data ?? []).map((bucket) => ({
-        label: timeLabel(bucket.key, 'month'),
+        id: bucket.key,
+        label: bucketLabel(bucket.key, 'month'),
         value: bucket.total,
       })),
     [byMonthQuery.data],
   );
+
+  const selectPeriod = (datum: { id?: string; label: string }, unit: TimeGranularity) => {
+    if (!datum.id) return;
+    setSelection({
+      kind: 'period',
+      label: datum.label,
+      periodKey: datum.id,
+      granularity: unit,
+    });
+  };
 
   const totals = totalsQuery.data;
   const range = resolveRange(filterState);
@@ -204,54 +233,163 @@ export function AnalyticsPage() {
 
           <Grid container spacing={3}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard title="Expense by category" isEmpty={categoryPie.length === 0}>
-                <CategoryPieChart data={categoryPie} formatValue={formatValue} />
-              </ChartCard>
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard title="Expense by payment method" isEmpty={paymentPie.length === 0}>
-                <CategoryPieChart data={paymentPie} formatValue={formatValue} />
-              </ChartCard>
-            </Grid>
-
-            <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard title="Totals by category" isEmpty={categoryBars.length === 0}>
-                <BreakdownBarChart
-                  data={categoryBars}
+              <ChartCard
+                title="Expense by category"
+                subtitle={DRILL_HINT}
+                isEmpty={categoryPie.length === 0}
+              >
+                <CategoryPieChart
+                  data={categoryPie}
                   formatValue={formatValue}
-                  layout="vertical"
+                  onSelect={(datum) =>
+                    setSelection({ kind: 'category', label: datum.label, categoryId: datum.id })
+                  }
                 />
               </ChartCard>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <ChartCard title="Totals by payment method" isEmpty={paymentBars.length === 0}>
-                <BreakdownBarChart data={paymentBars} formatValue={formatValue} layout="vertical" />
+              <ChartCard
+                title="Expense by payment method"
+                subtitle={DRILL_HINT}
+                isEmpty={paymentPie.length === 0}
+              >
+                <CategoryPieChart
+                  data={paymentPie}
+                  formatValue={formatValue}
+                  onSelect={(datum) =>
+                    setSelection({
+                      kind: 'paymentMethod',
+                      label: datum.label,
+                      paymentMethodId: datum.id,
+                    })
+                  }
+                />
+              </ChartCard>
+            </Grid>
+
+            <Grid size={{ xs: 12, md: 6 }}>
+              <ChartCard
+                title="Totals by category"
+                subtitle={DRILL_HINT}
+                isEmpty={categoryBars.length === 0}
+              >
+                <BreakdownBarChart
+                  data={categoryBars}
+                  formatValue={formatValue}
+                  layout="vertical"
+                  onSelect={(datum) =>
+                    datum.id
+                      ? setSelection({
+                          kind: 'category',
+                          label: datum.label,
+                          categoryId: datum.id,
+                        })
+                      : undefined
+                  }
+                />
+              </ChartCard>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <ChartCard
+                title="Totals by payment method"
+                subtitle={DRILL_HINT}
+                isEmpty={paymentBars.length === 0}
+              >
+                <BreakdownBarChart
+                  data={paymentBars}
+                  formatValue={formatValue}
+                  layout="vertical"
+                  onSelect={(datum) =>
+                    datum.id
+                      ? setSelection({
+                          kind: 'paymentMethod',
+                          label: datum.label,
+                          paymentMethodId: datum.id,
+                        })
+                      : undefined
+                  }
+                />
+              </ChartCard>
+            </Grid>
+
+            <Grid size={{ xs: 12 }}>
+              <ChartCard
+                title={`Top ${TOP_ITEM_LIMIT} items`}
+                subtitle={DRILL_HINT}
+                height={{ xs: 320, md: 400 }}
+                isEmpty={itemBars.length === 0}
+              >
+                <BreakdownBarChart
+                  data={itemBars}
+                  formatValue={formatValue}
+                  layout="vertical"
+                  onSelect={(datum) =>
+                    datum.id
+                      ? setSelection({ kind: 'item', label: datum.label, item: datum.id })
+                      : undefined
+                  }
+                />
               </ChartCard>
             </Grid>
 
             <Grid size={{ xs: 12 }}>
               <ChartCard
                 title="Spending over time"
-                subtitle={`Grouped by ${granularity}`}
+                subtitle={`Grouped by ${granularity} · ${DRILL_HINT.toLowerCase()}`}
                 height={{ xs: 280, md: 320 }}
                 isEmpty={trendSeries.length === 0}
               >
-                <TimeSeriesChart data={trendSeries} formatValue={formatValue} variant="line" />
+                <TimeSeriesChart
+                  data={trendSeries}
+                  formatValue={formatValue}
+                  variant="line"
+                  onSelect={(datum) => selectPeriod(datum, granularity)}
+                />
+              </ChartCard>
+            </Grid>
+
+            <Grid size={{ xs: 12 }}>
+              <ChartCard
+                title="Cumulative spend"
+                subtitle={`Running total by ${granularity} · ${DRILL_HINT.toLowerCase()}`}
+                height={{ xs: 280, md: 320 }}
+                isEmpty={cumulativeSeries.length === 0}
+              >
+                <TimeSeriesChart
+                  data={cumulativeSeries}
+                  formatValue={formatValue}
+                  variant="area"
+                  seriesName="Cumulative"
+                  onSelect={(datum) => selectPeriod(datum, granularity)}
+                />
               </ChartCard>
             </Grid>
 
             <Grid size={{ xs: 12 }}>
               <ChartCard
                 title="Monthly totals"
+                subtitle={DRILL_HINT}
                 height={{ xs: 260, md: 300 }}
                 isEmpty={monthlyBars.length === 0}
               >
-                <BreakdownBarChart data={monthlyBars} formatValue={formatValue} />
+                <BreakdownBarChart
+                  data={monthlyBars}
+                  formatValue={formatValue}
+                  onSelect={(datum) => selectPeriod(datum, 'month')}
+                />
               </ChartCard>
             </Grid>
           </Grid>
         </>
       )}
+
+      <DrilldownDialog
+        open={selection !== null}
+        filter={filter}
+        range={range}
+        selection={selection}
+        onClose={() => setSelection(null)}
+      />
     </PageContainer>
   );
 }

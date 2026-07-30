@@ -1,15 +1,3 @@
-import {
-  addDays,
-  addWeeks,
-  addMonths,
-  addYears,
-  format,
-  parseISO,
-  startOfDay,
-  startOfISOWeek,
-  startOfMonth,
-  startOfYear,
-} from 'date-fns';
 import type { AppDatabase } from '@/storage/db';
 import type { ID } from '@/models/common';
 import type { Expense } from '@/models/expense';
@@ -21,23 +9,20 @@ import {
   rangeThisYear,
   rangeLast30Days,
 } from '@/utils/date';
+import { bucketize } from '@/utils/timeBuckets';
 import type {
   AnalyticsFilter,
   AnalyticsRepository,
   CategoryTotal,
   DashboardStats,
+  ItemTotal,
   PaymentMethodTotal,
   TimeBucket,
   TimeGranularity,
   Totals,
 } from '../AnalyticsRepository';
 
-const MAX_BUCKETS: Record<TimeGranularity, number> = {
-  day: 400,
-  week: 220,
-  month: 120,
-  year: 60,
-};
+const expenseAmount = (expense: Expense): number => expense.amount;
 
 export class DexieAnalyticsRepository implements AnalyticsRepository {
   private readonly db: AppDatabase;
@@ -93,11 +78,21 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     return this.groupByPaymentMethod(rows);
   }
 
+  async byItem(filter: AnalyticsFilter, limit?: number): Promise<ItemTotal[]> {
+    const rows = await this.load(filter);
+    const grouped = this.groupByItem(rows);
+    return limit !== undefined && limit > 0 ? grouped.slice(0, limit) : grouped;
+  }
+
   async byTime(filter: AnalyticsFilter, granularity: TimeGranularity): Promise<TimeBucket[]> {
     const rows = await this.load(filter);
     const bounds = this.resolveBounds(filter, rows);
     if (!bounds) return [];
     return this.bucketize(rows, granularity, bounds.from, bounds.to);
+  }
+
+  listExpenses(filter: AnalyticsFilter): Promise<Expense[]> {
+    return this.load(filter);
   }
 
   private async load(filter: AnalyticsFilter): Promise<Expense[]> {
@@ -192,6 +187,23 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     return result.sort((a, b) => b.total - a.total);
   }
 
+  private groupByItem(rows: Expense[]): ItemTotal[] {
+    const amounts = new Map<string, number[]>();
+    const counts = new Map<string, number>();
+    for (const e of rows) {
+      const item = e.item?.trim() || 'Unknown';
+      const list = amounts.get(item);
+      if (list) list.push(e.amount);
+      else amounts.set(item, [e.amount]);
+      counts.set(item, (counts.get(item) ?? 0) + 1);
+    }
+    const result: ItemTotal[] = [];
+    for (const [item, values] of amounts) {
+      result.push({ item, total: sumMoney(values), count: counts.get(item) ?? 0 });
+    }
+    return result.sort((a, b) => b.total - a.total);
+  }
+
   private largest(rows: Expense[]): Expense | null {
     let max: Expense | null = null;
     for (const e of rows) {
@@ -244,73 +256,6 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     from: string,
     to: string,
   ): TimeBucket[] {
-    const amounts = new Map<string, number[]>();
-    const counts = new Map<string, number>();
-    for (const e of rows) {
-      const key = this.bucketKey(parseISO(e.date), granularity);
-      const list = amounts.get(key);
-      if (list) list.push(e.amount);
-      else amounts.set(key, [e.amount]);
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-
-    const keys = this.gapFillKeys(from, to, granularity);
-    return keys.map((key) => ({
-      key,
-      total: sumMoney(amounts.get(key) ?? []),
-      count: counts.get(key) ?? 0,
-    }));
-  }
-
-  private gapFillKeys(from: string, to: string, granularity: TimeGranularity): string[] {
-    const cap = MAX_BUCKETS[granularity];
-    const endStart = this.periodStart(parseISO(to), granularity);
-    let cursor = this.periodStart(parseISO(from), granularity);
-    const keys: string[] = [];
-    while (cursor.getTime() <= endStart.getTime()) {
-      keys.push(this.bucketKey(cursor, granularity));
-      if (keys.length > cap) keys.shift();
-      cursor = this.stepNext(cursor, granularity);
-    }
-    return keys;
-  }
-
-  private periodStart(date: Date, granularity: TimeGranularity): Date {
-    switch (granularity) {
-      case 'day':
-        return startOfDay(date);
-      case 'week':
-        return startOfISOWeek(date);
-      case 'month':
-        return startOfMonth(date);
-      case 'year':
-        return startOfYear(date);
-    }
-  }
-
-  private stepNext(date: Date, granularity: TimeGranularity): Date {
-    switch (granularity) {
-      case 'day':
-        return addDays(date, 1);
-      case 'week':
-        return addWeeks(date, 1);
-      case 'month':
-        return addMonths(date, 1);
-      case 'year':
-        return addYears(date, 1);
-    }
-  }
-
-  private bucketKey(date: Date, granularity: TimeGranularity): string {
-    switch (granularity) {
-      case 'day':
-        return format(date, 'yyyy-MM-dd');
-      case 'week':
-        return format(startOfISOWeek(date), 'yyyy-MM-dd');
-      case 'month':
-        return format(date, 'yyyy-MM');
-      case 'year':
-        return format(date, 'yyyy');
-    }
+    return bucketize(rows, granularity, from, to, expenseAmount);
   }
 }

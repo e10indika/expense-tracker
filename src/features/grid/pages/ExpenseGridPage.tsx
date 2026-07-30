@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import {
   Box,
   Button,
+  Link,
   Paper,
   Stack,
   Table,
@@ -27,6 +28,8 @@ import { useSettings } from '@/hooks/useSettings';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import { formatDisplayDate } from '@/utils/date';
 import { downloadTextFile } from '@/services/exportService';
+import { DrilldownDialog } from '@/features/drilldown/components/DrilldownDialog';
+import type { DrilldownSelection } from '@/features/drilldown/selection';
 import { GridFilterBar } from '../components/GridFilterBar';
 import { buildExpenseGrid } from '../buildExpenseGrid';
 import { buildGridCsv } from '../exportGridCsv';
@@ -61,6 +64,7 @@ function SummaryStat({ label, value }: SummaryStatProps) {
 
 export function ExpenseGridPage() {
   const [filterState, setFilterState] = useState<GridFilterState>(createDefaultGridFilter);
+  const [selection, setSelection] = useState<DrilldownSelection | null>(null);
   const { notify } = useSnackbar();
   const formatAmount = useCurrencyFormatter();
   const { data: settings } = useSettings();
@@ -69,6 +73,7 @@ export function ExpenseGridPage() {
 
   const range = useMemo(() => resolveGridRange(filterState), [filterState]);
   const { data, isLoading, isError, error, refetch } = useExpensesInRange(range.from, range.to);
+  const drilldownFilter = useMemo(() => ({ from: range.from, to: range.to }), [range]);
 
   const grid = useMemo(() => buildExpenseGrid(data ?? [], decimals), [data, decimals]);
 
@@ -179,8 +184,26 @@ export function ExpenseGridPage() {
               </TableHead>
               <TableBody>
                 {grid.rows.map((row) => (
-                  <TableRow key={row.item} hover>
-                    <TableCell sx={{ ...stickyLeft(1), fontWeight: 500 }}>{row.item}</TableCell>
+                  <TableRow
+                    key={row.item}
+                    hover
+                    sx={{ cursor: 'pointer' }}
+                    onClick={() => setSelection({ kind: 'item', label: row.item, item: row.item })}
+                  >
+                    <TableCell sx={{ ...stickyLeft(1), fontWeight: 500 }}>
+                      <Link
+                        component="button"
+                        type="button"
+                        underline="hover"
+                        color="inherit"
+                        onClick={() =>
+                          setSelection({ kind: 'item', label: row.item, item: row.item })
+                        }
+                        sx={{ font: 'inherit', fontWeight: 500, textAlign: 'left' }}
+                      >
+                        {row.item}
+                      </Link>
+                    </TableCell>
                     {grid.dates.map((date) => {
                       const cell = row.cells[date];
                       const qtyText =
@@ -254,11 +277,18 @@ export function ExpenseGridPage() {
   return (
     <PageContainer
       title="Item Grid"
-      subtitle="Items by date, with per-item and daily totals"
+      subtitle="Items by date, with per-item and daily totals · click an item for details"
       actions={exportButton}
     >
       <GridFilterBar value={filterState} onChange={setFilterState} />
       {content}
+      <DrilldownDialog
+        open={selection !== null}
+        filter={drilldownFilter}
+        range={range}
+        selection={selection}
+        onClose={() => setSelection(null)}
+      />
     </PageContainer>
   );
 }

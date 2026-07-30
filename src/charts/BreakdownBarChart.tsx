@@ -17,6 +17,8 @@ export interface BarDatum {
   label: string;
   value: number;
   color?: string;
+  // Stable identity of what the bar represents, passed back by onSelect.
+  id?: string;
 }
 
 interface BreakdownBarChartProps {
@@ -24,6 +26,7 @@ interface BreakdownBarChartProps {
   formatValue: (n: number) => string;
   layout?: 'horizontal' | 'vertical';
   seriesName?: string;
+  onSelect?: (datum: BarDatum) => void;
 }
 
 const truncate = (value: string, max: number): string =>
@@ -34,6 +37,7 @@ export function BreakdownBarChart({
   formatValue,
   layout = 'horizontal',
   seriesName = 'Total',
+  onSelect,
 }: BreakdownBarChartProps) {
   const theme = useTheme();
   const total = useMemo(() => data.reduce((sum, d) => sum + d.value, 0), [data]);
@@ -107,7 +111,17 @@ export function BreakdownBarChart({
           cursor={{ fill: theme.palette.action.hover }}
           content={<ChartTooltip formatValue={formatValue} total={total} />}
         />
-        <Bar dataKey="value" name={seriesName} radius={4} isAnimationActive={false}>
+        <Bar
+          dataKey="value"
+          name={seriesName}
+          radius={4}
+          isAnimationActive={false}
+          cursor={onSelect ? 'pointer' : undefined}
+          onClick={(_datum, index: number) => {
+            const entry = data[index];
+            if (entry && onSelect) onSelect(entry);
+          }}
+        >
           {data.map((entry, index) => (
             <Cell key={entry.label} fill={entry.color ?? seriesColor(index)} />
           ))}

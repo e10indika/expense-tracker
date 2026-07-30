@@ -1,7 +1,19 @@
 import { useMemo } from 'react';
-import { Box, Stack, Typography, useTheme } from '@mui/material';
+import { Box, ButtonBase, Stack, Typography, useTheme } from '@mui/material';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { ChartTooltip } from './ChartTooltip';
+
+const LEGEND_ROW = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 1,
+  width: '100%',
+  minWidth: 0,
+  px: 0.5,
+  py: 0.25,
+  borderRadius: 1,
+  textAlign: 'left',
+} as const;
 
 export interface PieDatum {
   id: string;
@@ -13,9 +25,10 @@ export interface PieDatum {
 interface CategoryPieChartProps {
   data: PieDatum[];
   formatValue: (n: number) => string;
+  onSelect?: (datum: PieDatum) => void;
 }
 
-export function CategoryPieChart({ data, formatValue }: CategoryPieChartProps) {
+export function CategoryPieChart({ data, formatValue, onSelect }: CategoryPieChartProps) {
   const theme = useTheme();
   const total = useMemo(() => data.reduce((sum, d) => sum + d.value, 0), [data]);
 
@@ -44,6 +57,11 @@ export function CategoryPieChart({ data, formatValue }: CategoryPieChartProps) {
               stroke={theme.palette.background.paper}
               strokeWidth={2}
               isAnimationActive={false}
+              cursor={onSelect ? 'pointer' : undefined}
+              onClick={(_datum, index: number) => {
+                const entry = data[index];
+                if (entry && onSelect) onSelect(entry);
+              }}
             >
               {data.map((entry) => (
                 <Cell key={entry.id} fill={entry.color} />
@@ -75,14 +93,8 @@ export function CategoryPieChart({ data, formatValue }: CategoryPieChartProps) {
       >
         {data.map((entry) => {
           const percent = total > 0 ? Math.round((entry.value / total) * 100) : 0;
-          return (
-            <Stack
-              key={entry.id}
-              component="li"
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: 'center', minWidth: 0 }}
-            >
+          const content = (
+            <>
               <Box
                 sx={{
                   width: 10,
@@ -98,7 +110,23 @@ export function CategoryPieChart({ data, formatValue }: CategoryPieChartProps) {
               <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                 {formatValue(entry.value)} · {percent}%
               </Typography>
-            </Stack>
+            </>
+          );
+          return (
+            <Box component="li" key={entry.id} sx={{ minWidth: 0 }}>
+              {onSelect ? (
+                <ButtonBase
+                  focusRipple
+                  onClick={() => onSelect(entry)}
+                  aria-label={`Show details for ${entry.label}`}
+                  sx={{ ...LEGEND_ROW, '&:hover': { bgcolor: 'action.hover' } }}
+                >
+                  {content}
+                </ButtonBase>
+              ) : (
+                <Box sx={LEGEND_ROW}>{content}</Box>
+              )}
+            </Box>
           );
         })}
       </Box>

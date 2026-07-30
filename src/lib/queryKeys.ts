@@ -10,6 +10,9 @@ export const queryKeys = {
     byCategory: (filter?: unknown) => ['analytics', 'byCategory', filter ?? null] as const,
     byPaymentMethod: (filter?: unknown) =>
       ['analytics', 'byPaymentMethod', filter ?? null] as const,
+    byItem: (filter?: unknown, limit?: unknown) =>
+      ['analytics', 'byItem', filter ?? null, limit ?? null] as const,
+    expenses: (filter?: unknown) => ['analytics', 'expenses', filter ?? null] as const,
     byTime: (filter?: unknown, granularity?: unknown) =>
       ['analytics', 'byTime', filter ?? null, granularity ?? null] as const,
   },

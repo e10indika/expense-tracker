@@ -26,6 +26,12 @@ export interface PaymentMethodTotal {
   count: number;
 }
 
+export interface ItemTotal {
+  item: string;
+  total: number;
+  count: number;
+}
+
 export interface TimeBucket {
   key: string;
   total: number;
@@ -53,5 +59,7 @@ export interface AnalyticsRepository {
   totals(filter: AnalyticsFilter): Promise<Totals>;
   byCategory(filter: AnalyticsFilter): Promise<CategoryTotal[]>;
   byPaymentMethod(filter: AnalyticsFilter): Promise<PaymentMethodTotal[]>;
+  byItem(filter: AnalyticsFilter, limit?: number): Promise<ItemTotal[]>;
   byTime(filter: AnalyticsFilter, granularity: TimeGranularity): Promise<TimeBucket[]>;
+  listExpenses(filter: AnalyticsFilter): Promise<Expense[]>;
 }
