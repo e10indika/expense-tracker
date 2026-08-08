@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Box,
@@ -98,6 +98,16 @@ export function ExpenseGridPage() {
     [data, decimals],
   );
 
+  // The header has two stacked rows (date labels, then Qty/Price), but MUI's
+  // `stickyHeader` pins every head cell at the same `top: 0` — fine for a
+  // single row, but it makes row 2 stick on top of row 1 instead of below it.
+  // Measure row 1's rendered height so row 2 can offset its own sticky `top`.
+  const headerRow1Ref = useRef<HTMLTableRowElement>(null);
+  const [headerRow1Height, setHeaderRow1Height] = useState(0);
+  useEffect(() => {
+    setHeaderRow1Height(headerRow1Ref.current?.getBoundingClientRect().height ?? 0);
+  }, [grid.dates]);
+
   // Flags rows whose total stands out from the rest of the period, so big-ticket
   // items are easy to spot at a glance. "Stands out" = more than one standard
   // deviation above the mean of the totals currently on screen.
@@ -173,7 +183,7 @@ export function ExpenseGridPage() {
           <TableContainer sx={{ maxHeight: '70vh' }}>
             <Table size="small" stickyHeader>
               <TableHead>
-                <TableRow>
+                <TableRow ref={headerRow1Ref}>
                   <TableCell
                     rowSpan={2}
                     sx={{ ...stickyColumn(0, 3), fontWeight: 700, maxWidth: ITEM_COL_WIDTH, ...ELLIPSIS }}
@@ -217,14 +227,19 @@ export function ExpenseGridPage() {
                     <TableCell
                       key={`${date}-qty`}
                       align="right"
-                      sx={{ ...GROUP_DIVIDER, color: 'text.secondary', fontWeight: 600 }}
+                      sx={{
+                        ...GROUP_DIVIDER,
+                        color: 'text.secondary',
+                        fontWeight: 600,
+                        top: headerRow1Height,
+                      }}
                     >
                       Qty
                     </TableCell>,
                     <TableCell
                       key={`${date}-price`}
                       align="right"
-                      sx={{ color: 'text.secondary', fontWeight: 600 }}
+                      sx={{ color: 'text.secondary', fontWeight: 600, top: headerRow1Height }}
                     >
                       Price
                     </TableCell>,
