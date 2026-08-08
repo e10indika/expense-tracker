@@ -14,6 +14,7 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useTheme,
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
@@ -37,13 +38,26 @@ import { buildGridCsv } from '../exportGridCsv';
 import { createDefaultGridFilter, resolveGridRange } from '../gridFilterState';
 import type { GridFilterState } from '../gridFilterState';
 
-// Sticky left column keeps the item name in view while scrolling horizontally.
-// Backgrounds must be opaque so scrolled cells don't bleed through.
-const stickyLeft = (zIndex: number) =>
-  ({ position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex }) as const;
+// Sticky left columns keep the item name and its total in view while scrolling
+// horizontally through the date columns. Backgrounds must be opaque so scrolled
+// cells don't bleed through, and each column's `left` must match the combined
+// fixed width of the columns already pinned before it.
+const ITEM_COL_WIDTH = 200;
+
+const stickyColumn = (left: number, zIndex: number) =>
+  ({ position: 'sticky', left, bgcolor: 'background.paper', zIndex }) as const;
 
 const NUMERIC = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 const GROUP_DIVIDER = { borderLeft: '1px solid', borderColor: 'divider' } as const;
+const ELLIPSIS = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+
+// Solid (opaque) tints for the big-value row highlight, chosen per theme mode
+// so existing text colors (text.primary/secondary, primary.main) stay readable
+// on top — an alpha-blended color would let scrolled content bleed through the
+// sticky Item/Total columns, and MUI's own `warning.light` is a bright yellow
+// that washes out light text in dark mode.
+const BIG_VALUE_BG_LIGHT = '#FEF3C7';
+const BIG_VALUE_BG_DARK = '#3D2E14';
 
 interface SummaryStatProps {
   label: string;
@@ -67,6 +81,8 @@ export function ExpenseGridPage() {
   const [filterState, setFilterState] = useState<GridFilterState>(createDefaultGridFilter);
   const [selection, setSelection] = useState<DrilldownSelection | null>(null);
   const { notify } = useSnackbar();
+  const theme = useTheme();
+  const bigValueBg = theme.palette.mode === 'dark' ? BIG_VALUE_BG_DARK : BIG_VALUE_BG_LIGHT;
   const formatAmount = useCurrencyFormatter();
   const { data: settings } = useSettings();
   const decimals = settings?.decimalPrecision ?? DEFAULT_SETTINGS.decimalPrecision;
@@ -81,6 +97,18 @@ export function ExpenseGridPage() {
     () => buildExpenseGrid((data ?? []).filter(isIncludedInAnalysis), decimals),
     [data, decimals],
   );
+
+  // Flags rows whose total stands out from the rest of the period, so big-ticket
+  // items are easy to spot at a glance. "Stands out" = more than one standard
+  // deviation above the mean of the totals currently on screen.
+  const bigValueThreshold = useMemo(() => {
+    const totals = grid.rows.map((row) => row.total);
+    if (totals.length === 0) return Infinity;
+    const mean = totals.reduce((sum, value) => sum + value, 0) / totals.length;
+    const variance =
+      totals.reduce((sum, value) => sum + (value - mean) ** 2, 0) / totals.length;
+    return mean + Math.sqrt(variance);
+  }, [grid.rows]);
 
   const formatColumnDate = (iso: string): string => formatDisplayDate(iso, dateFormat);
 
@@ -131,6 +159,14 @@ export function ExpenseGridPage() {
             <SummaryStat label="Items" value={String(grid.rows.length)} />
             <SummaryStat label="Days" value={String(grid.dates.length)} />
           </Stack>
+          {grid.rows.some((row) => row.total > bigValueThreshold) && (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 2 }}>
+              <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: bigValueBg }} />
+              <Typography variant="caption" color="text.secondary">
+                Highlighted rows are notably above the average total for this period
+              </Typography>
+            </Stack>
+          )}
         </Paper>
 
         <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
@@ -138,8 +174,23 @@ export function ExpenseGridPage() {
             <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
-                  <TableCell rowSpan={2} sx={{ ...stickyLeft(3), fontWeight: 700 }}>
+                  <TableCell
+                    rowSpan={2}
+                    sx={{ ...stickyColumn(0, 3), fontWeight: 700, maxWidth: ITEM_COL_WIDTH, ...ELLIPSIS }}
+                  >
                     Item
+                  </TableCell>
+                  <TableCell
+                    rowSpan={2}
+                    align="right"
+                    sx={{
+                      ...stickyColumn(ITEM_COL_WIDTH, 3),
+                      ...GROUP_DIVIDER,
+                      fontWeight: 700,
+                      color: 'primary.main',
+                    }}
+                  >
+                    Total
                   </TableCell>
                   {grid.dates.map((date) => (
                     <TableCell
@@ -160,13 +211,6 @@ export function ExpenseGridPage() {
                       </Typography>
                     </TableCell>
                   ))}
-                  <TableCell
-                    rowSpan={2}
-                    align="right"
-                    sx={{ ...GROUP_DIVIDER, fontWeight: 700, color: 'primary.main' }}
-                  >
-                    Total
-                  </TableCell>
                 </TableRow>
                 <TableRow>
                   {grid.dates.map((date) => [
@@ -188,65 +232,102 @@ export function ExpenseGridPage() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {grid.rows.map((row) => (
-                  <TableRow
-                    key={row.item}
-                    hover
-                    sx={{ cursor: 'pointer' }}
-                    onClick={() => setSelection({ kind: 'item', label: row.item, item: row.item })}
-                  >
-                    <TableCell sx={{ ...stickyLeft(1), fontWeight: 500 }}>
-                      <Link
-                        component="button"
-                        type="button"
-                        underline="hover"
-                        color="inherit"
-                        onClick={() =>
-                          setSelection({ kind: 'item', label: row.item, item: row.item })
-                        }
-                        sx={{ font: 'inherit', fontWeight: 500, textAlign: 'left' }}
-                      >
-                        {row.item}
-                      </Link>
-                    </TableCell>
-                    {grid.dates.map((date) => {
-                      const cell = row.cells[date];
-                      const qtyText =
-                        cell && cell.qty !== undefined
-                          ? `${cell.qty}${cell.unit ? ` ${cell.unit}` : ''}`
-                          : '';
-                      return [
-                        <TableCell
-                          key={`${date}-qty`}
-                          align="right"
-                          sx={{ ...GROUP_DIVIDER, ...NUMERIC, color: 'text.secondary' }}
-                        >
-                          {qtyText}
-                        </TableCell>,
-                        <TableCell key={`${date}-price`} align="right" sx={NUMERIC}>
-                          {cell ? formatAmount(cell.amount) : ''}
-                        </TableCell>,
-                      ];
-                    })}
-                    <TableCell
-                      align="right"
-                      sx={{
-                        ...GROUP_DIVIDER,
-                        ...NUMERIC,
-                        fontWeight: 700,
-                        color: 'primary.main',
-                        bgcolor: 'action.hover',
-                      }}
+                {grid.rows.map((row) => {
+                  const isBigValue = row.total > bigValueThreshold;
+                  return (
+                    <TableRow
+                      key={row.item}
+                      hover
+                      sx={{ cursor: 'pointer', ...(isBigValue && { bgcolor: bigValueBg }) }}
+                      onClick={() =>
+                        setSelection({ kind: 'item', label: row.item, item: row.item })
+                      }
                     >
-                      {formatAmount(row.total)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      <TableCell
+                        sx={{
+                          ...stickyColumn(0, 1),
+                          ...(isBigValue && { bgcolor: bigValueBg }),
+                          fontWeight: 500,
+                          maxWidth: ITEM_COL_WIDTH,
+                          ...ELLIPSIS,
+                        }}
+                      >
+                        <Link
+                          component="button"
+                          type="button"
+                          underline="hover"
+                          color="inherit"
+                          title={row.item}
+                          onClick={() =>
+                            setSelection({ kind: 'item', label: row.item, item: row.item })
+                          }
+                          sx={{
+                            font: 'inherit',
+                            fontWeight: 500,
+                            textAlign: 'left',
+                            display: 'block',
+                            width: '100%',
+                            ...ELLIPSIS,
+                          }}
+                        >
+                          {row.item}
+                        </Link>
+                      </TableCell>
+                      <TableCell
+                        align="right"
+                        sx={{
+                          ...stickyColumn(ITEM_COL_WIDTH, 1),
+                          ...GROUP_DIVIDER,
+                          ...NUMERIC,
+                          fontWeight: 700,
+                          color: 'primary.main',
+                          bgcolor: isBigValue ? bigValueBg : 'action.hover',
+                        }}
+                      >
+                        {formatAmount(row.total)}
+                      </TableCell>
+                      {grid.dates.map((date) => {
+                        const cell = row.cells[date];
+                        const qtyText =
+                          cell && cell.qty !== undefined
+                            ? `${cell.qty}${cell.unit ? ` ${cell.unit}` : ''}`
+                            : '';
+                        return [
+                          <TableCell
+                            key={`${date}-qty`}
+                            align="right"
+                            sx={{ ...GROUP_DIVIDER, ...NUMERIC, color: 'text.secondary' }}
+                          >
+                            {qtyText}
+                          </TableCell>,
+                          <TableCell key={`${date}-price`} align="right" sx={NUMERIC}>
+                            {cell ? formatAmount(cell.amount) : ''}
+                          </TableCell>,
+                        ];
+                      })}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
               <TableFooter>
                 <TableRow sx={{ '& td': { borderTop: '2px solid', borderColor: 'divider' } }}>
-                  <TableCell sx={{ ...stickyLeft(1), fontWeight: 700, color: 'text.primary' }}>
+                  <TableCell
+                    sx={{ ...stickyColumn(0, 1), fontWeight: 700, color: 'text.primary' }}
+                  >
                     Daily Total
+                  </TableCell>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      ...stickyColumn(ITEM_COL_WIDTH, 1),
+                      ...GROUP_DIVIDER,
+                      ...NUMERIC,
+                      fontWeight: 800,
+                      color: 'primary.main',
+                      bgcolor: 'action.hover',
+                    }}
+                  >
+                    {formatAmount(grid.grandTotal)}
                   </TableCell>
                   {grid.dates.map((date) => (
                     <TableCell
@@ -258,18 +339,6 @@ export function ExpenseGridPage() {
                       {formatAmount(grid.dailyTotals[date] ?? 0)}
                     </TableCell>
                   ))}
-                  <TableCell
-                    align="right"
-                    sx={{
-                      ...GROUP_DIVIDER,
-                      ...NUMERIC,
-                      fontWeight: 800,
-                      color: 'primary.main',
-                      bgcolor: 'action.hover',
-                    }}
-                  >
-                    {formatAmount(grid.grandTotal)}
-                  </TableCell>
                 </TableRow>
               </TableFooter>
             </Table>
