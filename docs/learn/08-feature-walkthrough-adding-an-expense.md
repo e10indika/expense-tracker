@@ -124,11 +124,13 @@ const { control, register, handleSubmit, formState: { errors } } = useForm<Expen
 ```
 
 The category and payment-method dropdowns are populated from the database via
-`useCategories()` and `usePaymentMethods()` — queries from
+`useCategories()` and `usePaymentMethods()`, and the Item/Store autocompletes from
+`useExpenseSuggestions()` — all queries from
 [Guide 6](./06-state-and-data-fetching.md). Notice how layers already interconnect: the
 form *reads* data (queries) to offer choices, and will *write* data (a mutation) on submit.
 
 You type: Item = "Coffee", Amount = 4.50, Date = today, Category = Food, Payment = Cash.
+You leave Quantity, Unit, Store and Notes empty, and leave "Include in analysis" on.
 
 ---
 
@@ -208,16 +210,25 @@ private toEntity(input: CreateExpense, now: number): Expense {
   return {
     id: newId(),                 // crypto.randomUUID() — a fresh unique id
     item: input.item,
-    amount: input.amount,
-    date: input.date,
     categoryId: input.categoryId,
+    amount: input.amount,
+    qty: input.qty,
+    unit: input.unit,
+    date: input.date,
     paymentMethodId: input.paymentMethodId,
+    store: input.store,
     notes: input.notes,
+    excludeFromAnalysis: input.excludeFromAnalysis,
     createdAt: now,
     updatedAt: now,
   };
 }
 ```
+
+> Note that it copies **field by field** rather than spreading `...input`. That's a
+> deliberate choice — the entity is built from exactly the fields the model declares — but it
+> also means adding a new field to an expense requires adding a line here. That gotcha gets
+> its own section in [Guide 12](./12-try-it-yourself-add-a-feature.md).
 
 `await this.db.expenses.add(entity)` is the actual write into the browser's IndexedDB. Once
 it resolves, your coffee is permanently saved on your device. This is the lowest layer —
@@ -230,16 +241,21 @@ the "back-room archive" the librarian manages.
 The write succeeds, so the mutation's `onSuccess` fires. It **invalidates** three groups of
 cached data ([Guide 6](./06-state-and-data-fetching.md)):
 
-- `queryKeys.expenses.all` → the Expenses table's data is now stale.
+- `queryKeys.expenses.all` → the Expenses table, the Item Grid's date range, and the
+  item/store suggestions are now stale.
 - `queryKeys.dashboard.all` → the Dashboard stats are now stale.
-- `queryKeys.analytics.all` → the Analytics charts are now stale.
+- `queryKeys.analytics.all` → every Analytics chart is now stale.
+
+Three lines, because keys are **hierarchical**: invalidating the `['expenses']` parent
+sweeps every child key beneath it, no matter how many filter combinations are cached.
 
 TanStack Query sees these are stale *and* currently being displayed, so it **automatically
 re-runs their query functions** — which go back through the repository to read fresh data
 from IndexedDB. When the fresh data arrives, the components holding those queries re-draw.
 
 **This is the moment the magic pays off:** the Expenses table shows your new "Coffee" row,
-and the Dashboard's "Today" total goes up by $4.50 — and *nobody wrote code to manually
+the Dashboard's "Today" total goes up by $4.50, the Item Grid grows a "Coffee" row, and
+"Coffee" starts appearing in the Item autocomplete — and *nobody wrote code to manually
 update them*. They subscribed to the data; the data changed; they refreshed.
 
 ---

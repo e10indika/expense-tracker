@@ -80,15 +80,17 @@ having the app open in front of you as you read the rest of this tour.
 
 ## A tour of the screens
 
-The app has six screens. You move between them using the navigation menu on the left
-(on phones, tap the ☰ menu icon at the top). Here's what each one does.
+The navigation menu on the left has **five** entries (on phones, tap the ☰ menu icon at the
+top). Two more screens — Categories and Payment Methods — live *inside* Settings as tabs,
+because they're configuration rather than places you visit daily.
 
 ### 🏠 Dashboard
 The home screen — "your spending at a glance." It shows:
 - Four **stat cards**: how much you spent Today, This Week, This Month, and This Year.
 - Quick facts like your average spend per day, your largest single expense, and your top
   category and payment method this month.
-- A **bar chart** of your top spending categories and a **line chart** of the last 30 days.
+- A **bar chart** of your top spending categories, an **area chart** of the last 30 days,
+  and a **cumulative** chart showing your running total over those 30 days.
 - A list of your most recent expenses.
 
 *(File: `src/features/dashboard/pages/DashboardPage.tsx`)*
@@ -97,43 +99,58 @@ The home screen — "your spending at a glance." It shows:
 The full list of everything you've spent. Here you can:
 - **Add** a new expense (there's also a "+ Add Expense" button in the top bar, available
   from every screen).
-- **Search, filter, and sort** — by text, date range, category, payment method, or price.
+- **Search, filter, and sort** — by text, date range, category, payment method, price, or
+  whether an expense counts towards your analysis.
 - **View, edit, duplicate, or delete** any expense.
 - Page through your expenses if you have a lot of them.
 
+An expense records the item, amount, date, category and payment method, and optionally a
+**quantity + unit** ("2 kg"), a **store** ("Publix"), and notes.
+
 *(File: `src/features/expenses/pages/ExpensesPage.tsx`)*
 
-### 🏷️ Categories
-Your spending "buckets" — Food, Rent, Transport, and so on. The app comes pre-loaded with
-15 sensible defaults, and you can add your own, each with a **color** and an **icon**. You
-can't delete a category that's still being used by an expense (the app protects you from
-breaking your data).
-
-*(File: `src/features/categories/pages/CategoriesPage.tsx`)*
-
-### 💳 Payment Methods
-How you paid — Cash, Credit Card, Apple Pay, etc. Comes with 9 defaults, and works just
-like Categories (add your own, pick an icon).
-
-*(File: `src/features/paymentMethods/pages/PaymentMethodsPage.tsx`)*
-
 ### 📊 Analytics
-A deeper look at your spending. Pick a date range and optional filters, and the app draws:
+A deeper look at your spending. Pick a date range and optional filters (categories, payment
+methods, **stores**), and the app draws:
 - Pie charts of spending by category and by payment method.
-- Bar charts of the same totals.
-- A "spending over time" line chart you can group by day / week / month / year.
+- Bar charts of the same totals, plus your top 12 items.
+- A "spending over time" line chart you can group by day / week / month / year, and a
+  running-total ("cumulative") version of it.
+
+Every chart is **clickable**: click a slice, a bar or a point and a dialog opens showing the
+individual expenses behind it. That's covered in
+[Guide 14](./14-drilldown-and-skip-analysis.md).
 
 *(File: `src/features/analytics/pages/AnalyticsPage.tsx`)*
 
+### 🧮 Item Grid
+Your expenses laid out like a paper shopping ledger: one **row per item**, one **column per
+date**, with quantity and price in each cell, totals down the right, and a daily total along
+the bottom. You browse a week or a month at a time with ◀ ▶ arrows, and can export exactly
+what you see to a spreadsheet. See [Guide 13](./13-the-item-grid.md).
+
+*(File: `src/features/grid/pages/ExpenseGridPage.tsx`)*
+
 ### ⚙️ Settings
-Tune the app to your taste:
+Tune the app to your taste. The **General** tab has:
 - **Appearance**: Light / Dark / System theme.
 - **Regional**: currency (30 options), decimal precision, and date format.
 - **Defaults**: pre-fill new expenses with a favorite category / payment method.
 - **Backup & restore**: export your data to CSV or JSON, or import it back.
 - **Danger zone**: clear all expenses, or reset the whole app to factory defaults.
 
-*(File: `src/features/settings/pages/SettingsPage.tsx`)*
+The other two tabs are:
+
+- **🏷️ Categories** — your spending "buckets" (Food, Rent, Transport…). The app comes
+  pre-loaded with 15 sensible defaults, and you can add your own, each with a **color** and
+  an **icon**. You can't delete a category that's still used by an expense (the app protects
+  you from breaking your data).
+  *(File: `src/features/categories/pages/CategoriesPage.tsx`)*
+- **💳 Payment Methods** — how you paid (Cash, Credit Card, Apple Pay…). Comes with 9
+  defaults and works just like Categories.
+  *(File: `src/features/paymentMethods/pages/PaymentMethodsPage.tsx`)*
+
+*(Files: `src/features/settings/pages/SettingsLayout.tsx` and `SettingsPage.tsx`)*
 
 ---
 
@@ -144,8 +161,9 @@ Tune the app to your taste:
 - Your data is saved locally in **IndexedDB**, a database built into your browser.
 - The benefits are privacy, speed, and simplicity; the trade-off is that data is tied to
   your browser (so there's a backup/export feature).
-- The app has six screens: **Dashboard, Expenses, Categories, Payment Methods, Analytics,
-  and Settings**, and each one lives in its own file under `src/features/`.
+- Five screens live in the menu — **Dashboard, Expenses, Analytics, Item Grid, Settings** —
+  and **Categories** and **Payment Methods** are tabs inside Settings. Each screen lives in
+  its own folder under `src/features/`.
 
 ➡️ **Next:** [Guide 2: The tech stack](./02-the-tech-stack.md) — meet the tools that make
 all of this possible.

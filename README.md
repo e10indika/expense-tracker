@@ -11,16 +11,25 @@ including **GitHub Pages**, and installs as a **PWA** that works offline.
 
 ## Features
 
-- **Expenses** — add, edit, duplicate, view, and delete; fast table with server-side
-  pagination and sorting (scales to 100k+ rows).
-- **Categories & Payment methods** — full CRUD with color/icon pickers, case-insensitive
-  duplicate prevention, and delete-in-use protection.
+- **Expenses** — add, edit, duplicate, view, and delete; item, amount, date, category and
+  payment method, plus optional quantity + unit, store, and notes. Fast table with
+  server-side pagination and sorting (scales to 100k+ rows).
 - **Dashboard** — today/week/month/year spending, average daily, largest expense, top
-  category & payment method, a 30-day trend, and recent activity.
-- **Analytics** — interactive pie / bar / line charts with date-range, category, and
-  payment-method filters that update every chart at once.
-- **Search, filter & sort** — search across item, category, notes, and payment method;
-  filter by date preset/custom range, category, payment method, and price range.
+  category & payment method, a 30-day trend, a cumulative-spend chart, and recent activity.
+- **Analytics** — pie / bar / line charts with date-range, category, payment-method and
+  **store** filters that update every chart at once, a top-items breakdown, and a
+  cumulative-spend view.
+- **Interactive drill-down** — click any chart slice, bar, trend point or grid row to see
+  the expenses behind it, with its own stats and charts, then open any expense in place.
+- **Item Grid** — an items × dates pivot with quantity and price per cell, per-item and
+  daily totals, weekly/monthly/custom period navigation, and CSV export.
+- **Skip from analysis** — keep a transaction as a record while leaving it out of every
+  aggregate (Dashboard, Analytics, Item Grid), and filter the list by it.
+- **Categories & Payment methods** — full CRUD with color/icon pickers, case-insensitive
+  duplicate prevention, and delete-in-use protection (Settings tabs).
+- **Search, filter & sort** — search across item, store, category, notes, and payment
+  method; filter by date preset/custom range, category, payment method, price range, and
+  analysis inclusion.
 - **Import / Export** — CSV export (and import with validation + skip-invalid summary) and
   full JSON backup/restore.
 - **Settings** — light/dark/system theme, currency, decimal precision, default
@@ -76,8 +85,12 @@ details in [Deployment](docs/Deployment.md).
 
 - **[Learning guide](docs/learn/README.md)** — beginner-friendly, step-by-step walkthrough
   of the implementation (start here if you're learning).
+- [Features](docs/Features.md) — every screen and behaviour, with the files behind them.
 - [Architecture](docs/Architecture.md) — layers, the UI → repositories → Dexie flow, the
   backend-swap seam, state management, routing, and the data model.
+- [Analytics & Drill-down](docs/Analytics.md) — the aggregation pipeline, time bucketing,
+  the drill-down selection model, and the Item Grid pivot.
 - [Folder Structure](docs/FolderStructure.md) — every top-level `src/` folder and why it exists.
 - [Deployment](docs/Deployment.md) — GitHub Pages and other static hosts.
-- [Future Roadmap](docs/FutureRoadmap.md) — including how to add a backend without touching the UI.
+- [Future Roadmap](docs/FutureRoadmap.md) — what shipped, what's next, and how to add a
+  backend without touching the UI.

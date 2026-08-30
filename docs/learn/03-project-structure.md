@@ -48,9 +48,11 @@ src/
 ├── features/               # One folder per screen/feature
 │   ├── dashboard/
 │   ├── expenses/
+│   ├── analytics/
+│   ├── grid/              #   The Item Grid (items × dates pivot)
+│   ├── drilldown/         #   The "click a chart to see the expenses" dialog
 │   ├── categories/
 │   ├── paymentMethods/
-│   ├── analytics/
 │   ├── settings/
 │   └── shared/            #   Bits shared between features (e.g. "page not found")
 │
@@ -61,9 +63,10 @@ src/
 │
 ├── charts/                 # Reusable chart components (pie, bar, line)
 ├── theme/                  # Colors, fonts, and the light/dark theme
-├── constants/              # Fixed values: routes, currencies, default data, icons
-├── utils/                  # Pure helper functions (dates, money, ids)
-└── services/               # Bigger tasks: import/export, reset the app
+├── constants/              # Fixed values: routes, currencies, default data, icons, units
+├── utils/                  # Pure helper functions (dates, money, time buckets, CSV, ids)
+├── services/               # Bigger tasks: import/export, reset the app
+└── test/                   # Test setup (the tests themselves sit next to the code)
 ```
 
 Let's go through the important folders one at a time.
@@ -149,6 +152,25 @@ features/expenses/
 Keeping a feature's parts together means you can understand or change one feature without
 hunting all over the codebase.
 
+Two feature folders aren't really "screens" in the usual sense — they exist to *present
+aggregates*, and both are covered in their own guides:
+
+```
+features/grid/                  # → Guide 13
+├── pages/                      #   The Item Grid screen
+├── components/                 #   The period navigation bar
+├── buildExpenseGrid.ts         #   Turns a flat list into an items × dates matrix
+├── gridFilterState.ts          #   Which week/month you're looking at
+└── exportGridCsv.ts            #   Writes the matrix out as a spreadsheet
+
+features/drilldown/             # → Guide 14
+├── components/                 #   The dialog that opens when you click a chart
+└── selection.ts                #   Describes *what* you clicked (a category? a month?)
+```
+
+Notice `drilldown` has no `pages/` at all. It's a *dialog* opened from other screens
+(Analytics and the Item Grid), so it never owns a web address of its own.
+
 ---
 
 ## `components/` — reusable UI
@@ -174,9 +196,12 @@ These get their own tour in [Guide 9](./09-theming-and-ui-building-blocks.md).
 - **`constants/`** — values that never change while the app runs: route paths, the list of
   currencies, the default categories/payment methods, and icon names.
 - **`utils/`** — small, pure helper functions (they take input and return output, with no
-  side effects): date math, money rounding, generating unique IDs, error types.
+  side effects): date math, money rounding, grouping dates into buckets
+  (`timeBuckets.ts`), reading/writing CSV, generating unique IDs, error types.
 - **`services/`** — larger operations that don't belong to a single screen: exporting to
   CSV/JSON, importing files, and the "reset the app" logic.
+- **`test/`** — just the setup file that prepares the test environment. The tests themselves
+  live beside the code they check, named `something.test.ts`.
 
 ---
 
@@ -189,13 +214,18 @@ These get their own tour in [Guide 9](./09-theming-and-ui-building-blocks.md).
 | The fields an expense has | `src/models/expense.ts` |
 | The default categories / payment methods | `src/constants/defaults.ts` |
 | The list of currencies | `src/constants/currencies.ts` |
+| The suggested quantity units | `src/constants/units.ts` |
 | How data is saved/read | `src/repositories/dexie/` |
+| How totals and chart data are calculated | `src/repositories/dexie/DexieAnalyticsRepository.ts` |
+| How data is grouped by day / week / month | `src/utils/timeBuckets.ts` |
 | The database tables/indexes | `src/storage/db.ts` |
 | The app's colors / dark mode | `src/theme/` |
 | The top bar or side menu | `src/components/layout/` |
 | The loading / empty / error messages | `src/components/feedback/` |
 | The charts | `src/charts/` |
-| Which screen shows at which address | `src/app/router.tsx` |
+| The Item Grid layout / totals | `src/features/grid/` |
+| What happens when you click a chart | `src/features/drilldown/` |
+| Which screen shows at which address | `src/app/router.tsx` and `src/constants/routes.ts` |
 | App-wide setup (cache, theme, alerts) | `src/app/providers/` |
 | Date or money formatting helpers | `src/utils/date.ts`, `src/utils/money.ts` |
 | Import / export logic | `src/services/` |

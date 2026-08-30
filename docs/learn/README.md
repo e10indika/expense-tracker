@@ -16,9 +16,10 @@ than reading a recipe book alone. Everything you see here is really running in t
 ## What is this app?
 
 A **Personal Expense Tracker**: you type in what you spent (item, amount, date,
-category, payment method), and it shows you totals, charts, and trends. The twist is
-that it runs **entirely in your web browser** — there's no server, no login, and no
-internet needed. Your data lives on your own device. We'll explain how that magic works.
+category, payment method, and optionally quantity, unit and store), and it shows you
+totals, charts, trends, and a spreadsheet-style grid. The twist is that it runs **entirely
+in your web browser** — there's no server, no login, and no internet needed. Your data
+lives on your own device. We'll explain how that magic works.
 
 ---
 
@@ -40,6 +41,7 @@ Other useful commands (you'll meet them again later):
 
 ```bash
 npm run typecheck   # check the code for type mistakes, without running it
+npm run test         # run the automated tests once
 npm run build        # produce the final, optimized version for hosting
 npm run preview      # preview that final version locally
 ```
@@ -50,6 +52,8 @@ npm run preview      # preview that final version locally
 
 Read these **in order**. Each one builds on the last. The 🟢 / 🟡 tags tell you how
 challenging a guide is.
+
+### Core path
 
 | # | Guide | What you'll learn | Level |
 |---|-------|-------------------|-------|
@@ -66,28 +70,37 @@ challenging a guide is.
 | 11 | [Glossary](./11-glossary.md) | Plain-English definitions of every term used in these guides | 🟢 easy |
 | 12 | [Try it yourself: add a feature](./12-try-it-yourself-add-a-feature.md) | A hands-on recipe to add a small feature yourself | 🟡 medium |
 
+### Going deeper
+
+These two build directly on Guide 10 and cover the app's newer, more interesting screens.
+
+| # | Guide | What you'll learn | Level |
+|---|-------|-------------------|-------|
+| 13 | [The Item Grid](./13-the-item-grid.md) | Turning a flat list into a spreadsheet-style pivot, and browsing by period | 🟡 medium |
+| 14 | [Drill-down & skipping analysis](./14-drilldown-and-skip-analysis.md) | Making charts clickable, and keeping a record out of your totals | 🟡 medium |
+
 ---
 
 ## How to use these guides
 
 - **Keep the code open next to you.** Every guide names real files like
   `src/models/expense.ts`. Open them and follow along — that's where the learning happens.
-- **Try the app while you read.** Click around. Add a fake expense. Switch to dark mode.
-  Seeing the behavior makes the code click.
+- **Try the app while you read.** Click around. Add a fake expense. Click a pie slice.
+  Switch to dark mode. Seeing the behavior makes the code click.
 - **Peek at the [Glossary](./11-glossary.md) any time** a word is unfamiliar.
 - **Don't rush.** Understanding one guide well beats skimming five.
 
 ---
 
-## Coming soon 🚧
+## Where else to look
 
-The app has a few areas that are still being built. We're not documenting them yet
-because they may still change, but here's what's on the way:
+These guides explain the code from a beginner's point of view. The `docs/` folder one
+level up is the reference material for the same app:
 
-- **PWA (Progressive Web App)** — making the app installable and fully usable offline.
-- **Testing** — automated checks that the app works correctly.
-- **Deployment** — publishing the app to the internet (e.g. GitHub Pages).
-
-Once those settle down, we'll add guides for them here.
+- [Features](../Features.md) — what every screen does, in detail.
+- [Architecture](../Architecture.md) — the layers and the rules they follow.
+- [Analytics & Drill-down](../Analytics.md) — the aggregation pipeline in depth.
+- [Deployment](../Deployment.md) — how the app gets published to GitHub Pages.
+- [Future Roadmap](../FutureRoadmap.md) — ideas for what to build next.
 
 ➡️ **Start with [Guide 1: What is this app?](./01-what-is-this-app.md)**

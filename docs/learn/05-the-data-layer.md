@@ -28,9 +28,15 @@ export interface Expense extends BaseEntity {
   item: string;
   categoryId: ID;
   amount: number;
+  qty?: number;
+  unit?: string;
   date: string; // yyyy-MM-dd
   paymentMethodId: ID;
+  store?: string;
   notes?: string;
+  // When true the expense is kept as a record but left out of every aggregate
+  // (Analytics, Dashboard, Item Grid). Absent means counted.
+  excludeFromAnalysis?: boolean;
 }
 ```
 
@@ -45,7 +51,12 @@ Reading this:
   store the category's unique **ID**. This is called a **foreign key** — a reference that
   points to another record. (Why? So if you rename "Food" to "Dining", every expense still
   points to the same category. More on this below.)
-- `notes?: string` — the `?` means **optional**. An expense may or may not have notes.
+- `qty?: number` and `unit?: string` — the `?` means **optional**. Together they record
+  "2 kg" or "3 pack".
+- `store?: string` — where you bought it ("Publix"). Just free text.
+- `notes?: string` — anything else you want to remember.
+- `excludeFromAnalysis?: boolean` — see the box below; this is how a record can exist
+  without affecting your totals.
 - `extends BaseEntity` — it also gets the fields from `BaseEntity` (`src/models/common.ts`):
 
 ```ts
@@ -70,9 +81,13 @@ export const expenseInputSchema = z.object({
   item: z.string().trim().min(1).max(200),
   categoryId: z.string().min(1),
   amount: z.number().positive().finite(),
+  qty: z.number().positive().finite().optional(),
+  unit: z.string().trim().max(20).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   paymentMethodId: z.string().min(1),
+  store: z.string().trim().max(120).optional(),
   notes: z.string().max(1000).optional(),
+  excludeFromAnalysis: z.boolean().optional(),
 });
 ```
 
@@ -83,6 +98,26 @@ must be 1–200 characters, `amount` must be positive, `date` must match the
 
 > **Interface vs schema, in one line:** the interface is checked by TypeScript *while you
 > write code*; the schema is checked by Zod *while the app runs*, on real user input.
+
+### A tiny function with a big job: `isIncludedInAnalysis`
+
+Right below the schema sits a three-line function:
+
+```ts
+export const isIncludedInAnalysis = (expense: Expense): boolean =>
+  expense.excludeFromAnalysis !== true;
+```
+
+Some transactions should be *recorded* but not *counted* — money you got reimbursed, a
+transfer between your own accounts, a freak one-off that would ruin your averages. Turning
+off "Include in analysis" in the form sets `excludeFromAnalysis: true`, and everything that
+computes a total checks this function first.
+
+Why a function instead of writing `expense.excludeFromAnalysis !== true` in five places?
+Because the rule now has exactly **one** definition. Note the `!== true` rather than a
+plain `!`: the field is optional, so an old expense saved before the feature existed has
+`undefined` there — and `undefined !== true`, which correctly means "counted." Guide 14
+follows this flag through the whole app.
 
 The app has four main models: **Expense**, **Category**, **PaymentMethod**, and
 **AppSettings** (all in `src/models/`). They relate like this:
@@ -95,7 +130,11 @@ erDiagram
         string id
         string item
         number amount
+        number qty
+        string unit
         string date
+        string store
+        boolean excludeFromAnalysis
         string categoryId
         string paymentMethodId
     }
@@ -113,6 +152,16 @@ erDiagram
 ```
 
 Each expense points to exactly one category and one payment method (by their IDs).
+
+> **Why isn't `store` its own box in that diagram?** Because it doesn't need to be. A
+> category has a color, an icon and a sort order — real configuration, so it deserves its
+> own table. A store is just a name. Making it an entity would mean a table, a repository, a
+> settings screen and a "you can't delete a store that's in use" rule, for no benefit. When
+> the app needs the *list* of stores (for the autocomplete and the Analytics filter), it
+> asks `suggestValues()`, which reads the distinct store names straight off your expenses.
+>
+> "Should this be an entity or a plain field?" is a question you'll face constantly. The
+> test that works: *does it have properties of its own that someone would want to edit?*
 
 ---
 
@@ -173,6 +222,22 @@ Let's decode it:
   created, it runs `seedDatabase` to add the starter data.
 - `export const db = new AppDatabase();` — creates the single, shared database object the
   whole app uses.
+
+### Wait — where are `qty`, `unit`, `store` and `excludeFromAnalysis`?
+
+Look carefully: those four fields are on the `Expense` model but **not** in the
+`stores({...})` list. That's not a bug, and it's worth understanding.
+
+The list in `stores({...})` isn't the list of *columns* — it's the list of **indexes**.
+Dexie happily saves whatever properties an object has. You only name a field there if you
+want the database to find or sort by it quickly. So adding `store` to the app needed no
+database change at all, which is why this schema is still on `version(1)`.
+
+The trade-off: filtering by store can't use an index. Instead the code narrows by `date`
+(which *is* indexed) and then checks the remaining rows in plain JavaScript. For a personal
+tracker that's completely fine. If you ever wanted an index on `store`, you'd bump
+`this.version(1)` to `this.version(2)` and describe the new indexes — that's a **migration**,
+and Dexie would apply it the next time the app opened.
 
 ### Seeding the starter data
 
@@ -262,11 +327,24 @@ export interface ExpenseRepository extends CrudRepository<Expense, CreateExpense
   getByDateRange(from: string, to: string): Promise<Expense[]>;
   countByCategory(categoryId: ID): Promise<number>;
   countByPaymentMethod(paymentMethodId: ID): Promise<number>;
+  suggestValues(): Promise<ExpenseSuggestions>;   // { items, stores }
 }
 ```
 
 Notice: **this file contains no database code at all.** It's purely a description of *what*
 an expense repository must be able to do — the contract.
+
+Each method exists because a screen needed it:
+
+- `query(...)` — the Expenses table: filter, sort, and one page at a time.
+- `getByDateRange(...)` — the Item Grid, which wants every expense in the visible week.
+- `countByCategory(...)` / `countByPaymentMethod(...)` — the "you can't delete a category
+  that's still in use" guard.
+- `suggestValues()` — the item and store autocompletes, and the Analytics store filter.
+
+There's a fifth repository too, `AnalyticsRepository`, whose whole job is answering
+chart-shaped questions ("totals by category", "spend per week"). It gets its own guide
+([Guide 10](./10-charts-and-analytics.md)).
 
 > **`Promise<...>`?** A **Promise** is a placeholder for a value that isn't ready yet.
 > Because talking to the database takes time, these methods return a Promise — "I'll give
@@ -382,9 +460,11 @@ the big payoff of the repository pattern: **the app is not welded to IndexedDB.*
 
 - A **model** (a TypeScript `interface`) describes the *shape* of data; a **Zod schema**
   describes the *rules* for valid data. Expenses reference categories/payment methods by
-  **ID** (a foreign key).
+  **ID** (a foreign key), but keep simple things like `store`, `qty` and `unit` as plain
+  fields.
 - Data lives in the browser's **IndexedDB**, wrapped by **Dexie**, which defines **tables**
   and **indexes** (`storage/db.ts`). The database is **seeded** with defaults on first run.
+  Listing a field in `stores({...})` **indexes** it — unlisted fields are still saved.
 - The **repository pattern** is the librarian: the UI asks a repository for data and never
   touches the database itself. Each repository has an **interface** (the contract) and a
   **Dexie implementation** (the real work).

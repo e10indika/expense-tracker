@@ -35,19 +35,29 @@ browser. Repeat.
 Open `src/models/expense.ts`. Add `tags` to both the **interface** (the shape) and the
 **Zod schema** (the rules).
 
-In the interface:
+In the interface (shortened here — the real one has a few more optional fields):
 
 ```ts
 export interface Expense extends BaseEntity {
   item: string;
   categoryId: ID;
   amount: number;
+  qty?: number;
+  unit?: string;
   date: string; // yyyy-MM-dd
   paymentMethodId: ID;
+  store?: string;
   notes?: string;
+  excludeFromAnalysis?: boolean;
   tags?: string;   // 👈 add this — optional free text
 }
 ```
+
+> **Good news: this exact exercise has been done for real.** `store` was added to the app
+> using precisely these steps, and there's a complete written record of it in
+> `ADD_STORE_FIELD_GUIDE.md` at the top of the repository — including the optional extras
+> (export, import, backup, search). Do the `tags` exercise below yourself first, then read
+> that guide to compare notes.
 
 In the schema, right after `notes`:
 
@@ -81,11 +91,15 @@ private toEntity(input: CreateExpense, now: number): Expense {
   return {
     id: newId(),
     item: input.item,
-    amount: input.amount,
-    date: input.date,
     categoryId: input.categoryId,
+    amount: input.amount,
+    qty: input.qty,
+    unit: input.unit,
+    date: input.date,
     paymentMethodId: input.paymentMethodId,
+    store: input.store,
     notes: input.notes,
+    excludeFromAnalysis: input.excludeFromAnalysis,
     createdAt: now,
     updatedAt: now,
   };
@@ -98,7 +112,7 @@ from `input`. So a new `tags` field would be silently dropped unless you add it:
 ```ts
     notes: input.notes,
     tags: input.tags,      // 👈 add this line
-    createdAt: now,
+    excludeFromAnalysis: input.excludeFromAnalysis,
 ```
 
 **Gotcha explained:** the *create* path lists fields explicitly, so you must add `tags`
@@ -174,11 +188,10 @@ error display work automatically.
 const payload: ExpenseInput = {
   item: values.item.trim(),
   amount: values.amount,
-  date: values.date,
-  categoryId: values.categoryId,
-  paymentMethodId: values.paymentMethodId,
+  // …qty, unit, date, categoryId, paymentMethodId, store…
   notes: values.notes && values.notes.trim().length > 0 ? values.notes.trim() : undefined,
   tags: values.tags && values.tags.trim().length > 0 ? values.tags.trim() : undefined,  // 👈 add
+  excludeFromAnalysis: values.excludeFromAnalysis === true,
 };
 ```
 
@@ -264,7 +277,10 @@ exercise in the aggregation ideas from [Guide 10](./10-charts-and-analytics.md).
 - **`npm run typecheck`** is your guide, and **`npm run dev`** shows the result. Small steps,
   checked often, win.
 
-🎓 **You've reached the end of the learning path!** Head back to the
-[index](./README.md) any time to revisit a topic, and watch that "coming soon" section for
-PWA, testing, and deployment guides. Great work — you now understand a real, modern frontend
-app from top to bottom.
+🎓 **You've built something.** Head back to the [index](./README.md) any time to revisit a
+topic.
+
+➡️ **Next, going deeper:** [Guide 13: The Item Grid](./13-the-item-grid.md) — how a flat list
+of expenses becomes a spreadsheet-style pivot, and then
+[Guide 14: Drill-down & skipping analysis](./14-drilldown-and-skip-analysis.md) — how a chart
+click finds the records behind a total.

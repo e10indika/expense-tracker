@@ -173,6 +173,15 @@ export const queryKeys = {
     all: ['expenses'] as const,
     list: (params?: unknown) => ['expenses', 'list', params ?? null] as const,
     detail: (id: string) => ['expenses', 'detail', id] as const,
+    suggestions: ['expenses', 'suggestions'] as const,
+    range: (from: string, to: string) => ['expenses', 'range', from, to] as const,
+  },
+  analytics: {
+    all: ['analytics'] as const,
+    byCategory: (filter?: unknown) => ['analytics', 'byCategory', filter ?? null] as const,
+    byTime: (filter?: unknown, granularity?: unknown) =>
+      ['analytics', 'byTime', filter ?? null, granularity ?? null] as const,
+    // …plus totals, byPaymentMethod, byItem, expenses
   },
   categories: { all: ['categories'] as const },
   dashboard: { stats: ['dashboard', 'stats'] as const },
@@ -184,9 +193,30 @@ Keys are arrays, and they're **hierarchical** (nested). `['expenses']` is the "p
 `['expenses', 'list', ...]` and `['expenses', 'detail', ...]`. This nesting matters for the
 next idea.
 
-Notice `list(query)` includes the actual `query` object in the key. That means each unique
-combination of filters/sort/page gets its *own* cache entry — so switching back to a
-previous filter can show instantly-cached results.
+Notice `list(query)` includes the actual `query` object in the key. The same trick appears
+throughout: `range(from, to)` for the Item Grid's visible week, and every `analytics.*` key
+embeds the current filter. Each unique combination of filters/sort/page therefore gets its
+*own* cache entry — so switching back to a previous filter can show instantly-cached
+results, and changing a filter automatically triggers a fresh fetch without anyone calling
+"refetch".
+
+### Not fetching at all: `enabled`
+
+Sometimes you want a query defined but *dormant*. The drill-down dialog is the example
+(`useAnalyticsExpenses` in `src/features/analytics/hooks/useAnalytics.ts`):
+
+```ts
+return useQuery({
+  queryKey: queryKeys.analytics.expenses(filter),
+  queryFn: () => analytics.listExpenses(filter),
+  enabled,                       // the dialog passes `open` here
+  placeholderData: (previous) => previous,
+});
+```
+
+Hooks must always be called, unconditionally — you can't wrap `useQuery` in an `if`. So
+instead of *not calling* it, you call it with `enabled: false` and it simply doesn't run.
+A closed dialog costs nothing; the moment it opens, the query fires.
 
 ---
 
@@ -274,6 +304,19 @@ For example, the Expenses screen's filters and current page are UI state (manage
 `useReducer` in `useExpenseListState.ts`), while the actual expenses are server state
 (managed by `useExpenses`). The filters get turned into a query, and Query fetches the
 matching data. They work together.
+
+Every filterable screen follows the same two-part shape, and it's worth recognising because
+you'll see it three times in this codebase:
+
+| Screen | UI state (what you picked) | Pure function that derives the query |
+|--------|---------------------------|--------------------------------------|
+| Expenses | `useExpenseListState.ts` | `buildExpenseQuery(state)` |
+| Analytics | `features/analytics/filterState.ts` | `toAnalyticsFilter(state)` |
+| Item Grid | `features/grid/gridFilterState.ts` | `resolveGridRange(state)` |
+
+Keeping the *derivation* in a plain function (no React, no hooks) means it can be reasoned
+about and unit-tested on its own — and the component just does
+`useMemo(() => toAnalyticsFilter(filterState), [filterState])`.
 
 ---
 

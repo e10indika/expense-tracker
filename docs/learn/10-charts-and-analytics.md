@@ -28,13 +28,27 @@ export interface AnalyticsRepository {
   totals(filter: AnalyticsFilter): Promise<Totals>;
   byCategory(filter: AnalyticsFilter): Promise<CategoryTotal[]>;
   byPaymentMethod(filter: AnalyticsFilter): Promise<PaymentMethodTotal[]>;
+  byItem(filter: AnalyticsFilter, limit?: number): Promise<ItemTotal[]>;
   byTime(filter: AnalyticsFilter, granularity: TimeGranularity): Promise<TimeBucket[]>;
+  listExpenses(filter: AnalyticsFilter): Promise<Expense[]>;
 }
 ```
 
 Each method answers a chart-shaped question: *what are the totals?*, *broken down by
-category?*, *by payment method?*, *over time?*. The UI just asks; the repository does the
-math.
+category?*, *by payment method?*, *by item?*, *over time?*. The UI just asks; the repository
+does the math.
+
+`byItem(filter, limit)` is what powers the "Top 12 items" chart — it groups by item name and
+the caller says how many to keep. `listExpenses` is the odd one out: it returns *raw rows*
+rather than totals, and exists for the drill-down dialog
+([Guide 14](./14-drilldown-and-skip-analysis.md)).
+
+`AnalyticsFilter` is the same object for every method — `{ from, to, categoryIds,
+paymentMethodIds, stores }` — which is exactly why one filter bar can drive every chart.
+
+> **One place enforces the skip rule.** Every filtered method above goes through a private
+> `load()` that drops expenses marked "skip analysis" before any grouping happens. Written
+> once, applied everywhere — see [Guide 14](./14-drilldown-and-skip-analysis.md).
 
 ### Grouping by category
 
@@ -104,13 +118,52 @@ export function useDashboardStats(): UseQueryResult<DashboardStats> {
 }
 ```
 
-### Filling gaps in a trend line
+### Time bucketing: `src/utils/timeBuckets.ts`
 
-For time-based charts, there's a subtle need: if you spent nothing on Tuesday, the trend
-line should still show Tuesday as **$0**, not skip it. The `bucketize` / `gapFillKeys`
-methods generate a key for *every* day (or week/month) in the range — even empty ones —
-using date-fns helpers. That's why the "last 30 days" line is smooth and continuous rather
-than jumping over quiet days.
+Grouping by day / week / month / year is needed in *four* places — the repository's
+`byTime`, the Analytics page, the Dashboard and the drill-down dialog — so it lives in one
+pure helper module rather than inside any of them.
+
+Each period gets a **bucket key**, chosen so keys sort correctly as plain text:
+
+| Granularity | Key | Example |
+|-------------|-----|---------|
+| `day` | `yyyy-MM-dd` | `2026-07-30` |
+| `week` | the ISO-week Monday, as `yyyy-MM-dd` | `2026-07-27` |
+| `month` | `yyyy-MM` | `2026-07` |
+| `year` | `yyyy` | `2026` |
+
+**Filling gaps.** If you spent nothing on Tuesday, the trend line should still show Tuesday
+as **$0**, not skip it. So `bucketize` doesn't map over the keys it *found* — it maps over
+`bucketKeys(from, to, granularity)`, which generates a key for *every* period in the range:
+
+```ts
+return bucketKeys(from, to, granularity).map((key) => ({
+  key,
+  total: sumMoney(values.get(key) ?? [], precision),
+  count: counts.get(key) ?? 0,
+}));
+```
+
+That `?? []` is where an empty day quietly becomes `$0`, which is why the "last 30 days"
+line is smooth and continuous.
+
+**Bucketing any number, not just money.** `bucketize` takes a `valueOf` function saying
+what to sum. Pass `(e) => e.amount` and you get spend; pass `(e) => e.qty ?? 0` and you get
+quantities from the same code. The drill-down's Amount/Qty toggle is exactly that.
+
+**Running totals.** `cumulate(buckets)` walks a bucketed series adding each total to the
+last, which is what draws the "Cumulative spend" charts. It accumulates through `sumMoney`
+too, so the final cumulative value equals the plain sum of the range to the cent.
+
+**Picking a granularity automatically.** `granularityForSpan(from, to)` maps a range to a
+sensible grouping — up to ~2 months by day, up to ~13 months by week, then month, then year.
+The Analytics page lets *you* choose; the drill-down uses this instead, so a one-week
+selection charts by day and a two-year selection charts by month with no extra control.
+
+**A safety cap.** `bucketKeys` refuses to build an unbounded series (400 daily buckets, 220
+weekly, 120 monthly, 60 yearly), dropping the oldest keys once the cap is hit. A range of
+"year 1900 to today" therefore renders the most recent window instead of hanging the browser.
 
 ---
 
@@ -139,11 +192,19 @@ export interface BarDatum {
   label: string;
   value: number;
   color?: string;
+  // Stable identity of what the bar represents, passed back by onSelect.
+  id?: string;
 }
 ```
 
-Simple: a label, a number, and an optional color. The chart handles axes, gridlines, bar
-rounding, and hover tooltips for you.
+Simple: a label, a number, an optional color, and an optional `id`. The chart handles axes,
+gridlines, bar rounding, and hover tooltips for you.
+
+The `id` is what makes charts **clickable**. Every chart takes an optional `onSelect`
+callback and hands back the datum you gave it — so the chart never needs to know that an
+`id` is a category ID, an item name or a month key. Pass `onSelect` and the chart becomes
+interactive; leave it out (as the Dashboard does) and the same component renders a plain
+visual. [Guide 14](./14-drilldown-and-skip-analysis.md) picks up that thread.
 
 ### From repository data to chart data
 
@@ -190,8 +251,8 @@ flowchart LR
 
 ## The Analytics filter: one control, all charts
 
-The Analytics screen has a filter bar at the top: a date range, category and payment
-filters, and a "granularity" toggle (day / week / month / year). Change any of them and
+The Analytics screen has a filter bar at the top: a date range, category / payment method /
+store filters, and a "granularity" toggle (day / week / month / year). Change any of them and
 *every* chart updates together. How?
 
 The page holds the filter as a single piece of state (`AnalyticsPage.tsx`):
@@ -203,10 +264,12 @@ const filter = useMemo(() => toAnalyticsFilter(filterState), [filterState]);
 const totalsQuery     = useAnalyticsTotals(filter);
 const byCategoryQuery = useAnalyticsByCategory(filter);
 const byPaymentQuery  = useAnalyticsByPaymentMethod(filter);
-const byTimeQuery     = useAnalyticsByTime(filter, filterState.granularity);
+const byItemQuery     = useAnalyticsByItem(filter, TOP_ITEM_LIMIT);
+const byTimeQuery     = useAnalyticsByTime(filter, granularity);
+const byMonthQuery    = useAnalyticsByTime(filter, 'month');
 ```
 
-Here's the elegant part. All four queries receive the *same* `filter`. And remember from
+Here's the elegant part. All six queries receive the *same* `filter`. And remember from
 [Guide 6](./06-state-and-data-fetching.md) that a query's **key includes its inputs**. Look
 at `useAnalyticsByCategory` (`src/features/analytics/hooks/useAnalytics.ts`):
 
@@ -233,6 +296,49 @@ in [Guide 8](./08-feature-walkthrough-adding-an-expense.md).
 > `placeholderData: (previous) => previous` keeps the old chart visible while the new data
 > loads, so the charts smoothly update instead of blinking empty.
 
+### One filter component, three filters
+
+Categories, payment methods and stores all needed the same control: a dropdown with
+checkboxes, a chip summary of what's chosen, and a "Select all" row. Rather than write it
+three times, there's one `MultiSelectFilter` component
+(`src/features/analytics/components/MultiSelectFilter.tsx`) that takes a plain list of
+options:
+
+```ts
+export interface MultiSelectOption {
+  value: string;
+  label: string;
+  icon?: string;
+  color?: string;
+}
+```
+
+The page maps each data source into that shape — categories and payment methods from their
+own queries, and stores from `useExpenseSuggestions()`:
+
+```ts
+const storeOptions = useMemo<MultiSelectOption[]>(
+  () => (suggestions?.stores ?? []).map((store) => ({ value: store, label: store })),
+  [suggestions],
+);
+```
+
+One implementation detail is worth a look. "Select all" has to live *inside* the same
+dropdown as the real options, but it isn't a real option — so it uses a **sentinel** value
+that can never collide with a real one, and is intercepted before the selection is committed:
+
+```ts
+const SELECT_ALL = '__select_all__';
+
+if (selected.includes(SELECT_ALL)) {
+  onChange(allSelected ? [] : options.map((option) => option.value));
+  return;                       // the sentinel itself never reaches the filter
+}
+```
+
+This is the same instinct as `AppIcon` from [Guide 9](./09-theming-and-ui-building-blocks.md):
+notice a repeated pattern, extract it once, and let the callers supply the data.
+
 ---
 
 ## ✅ What you learned
@@ -240,11 +346,17 @@ in [Guide 8](./08-feature-walkthrough-adding-an-expense.md).
 - Charts need **aggregated** numbers, and that grouping/summing happens inside the
   **`AnalyticsRepository`** — the UI asks chart-shaped questions and gets back totals by ID.
 - Money is summed carefully via **`sumMoney`** (in whole cents) to avoid floating-point
-  errors, and trend charts **gap-fill** empty periods so lines stay continuous.
-- Chart components in **`src/charts/`** are **generic** — they take simple `{ label, value }`
-  data — and the *page* adds names/colors before handing data over.
+  errors.
+- **`src/utils/timeBuckets.ts`** owns all day/week/month/year grouping: canonical **bucket
+  keys**, **gap filling** so quiet periods show as zero, `cumulate` for running totals, and
+  `granularityForSpan` for picking a grouping automatically.
+- Chart components in **`src/charts/`** are **generic** — they take simple
+  `{ id, label, value }` data plus an optional `onSelect` — and the *page* adds names/colors
+  before handing data over.
 - The **Analytics filter** is one piece of state fed to all queries; because the filter is
   part of each **query key**, changing it re-runs every query and updates all charts at once.
+  One reusable **`MultiSelectFilter`** serves the category, payment-method and store filters.
 
 ➡️ **Next:** [Guide 11: Glossary](./11-glossary.md) — a quick reference for every term used
-across these guides.
+across these guides. (Or jump ahead to [Guide 13](./13-the-item-grid.md) and
+[Guide 14](./14-drilldown-and-skip-analysis.md), which build straight on this one.)

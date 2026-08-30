@@ -88,44 +88,50 @@ And two important options:
 
 ## Step 2: Connecting simple fields with `register`
 
-The **Item** text box is a simple input, so it uses `register`:
+The **Notes** box is a plain text area, so it uses `register`:
 
 ```tsx
 <TextField
-  label="Item"
+  label="Notes"
   fullWidth
-  autoFocus
-  error={Boolean(errors.item)}
-  helperText={errors.item?.message ?? ' '}
-  {...register('item')}
+  multiline
+  minRows={2}
+  error={Boolean(errors.notes)}
+  helperText={errors.notes?.message ?? 'Optional'}
+  {...register('notes')}
 />
 ```
 
 Reading this:
 
-- `{...register('item')}` — this one line wires the text box to the form field named
-  `item`. (The `...` spreads several props — value, onChange, onBlur, a ref — onto the
-  input at once.) Now React Hook Form tracks this box automatically.
-- `error={Boolean(errors.item)}` — if there's a validation error for `item`, turn the box
-  red.
-- `helperText={errors.item?.message ?? ' '}` — show the error message under the box (or a
-  blank space to keep the layout from jumping).
+- `{...register('notes')}` — this one line wires the box to the form field named `notes`.
+  (The `...` spreads several props — value, onChange, onBlur, a ref — onto the input at
+  once.) Now React Hook Form tracks this box automatically.
+- `error={Boolean(errors.notes)}` — if there's a validation error, turn the box red.
+- `helperText={errors.notes?.message ?? 'Optional'}` — show the error message under the box,
+  or a hint when there's no error. (Always rendering *something* here keeps the layout from
+  jumping when an error appears.)
 
-The **Amount** field is similar, with one twist:
+The **Quantity** field also uses `register`, with one extra option:
 
 ```tsx
-{...register('amount', { valueAsNumber: true })}
+{...register('qty', {
+  setValueAs: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+})}
 ```
 
-Browsers give input values as *text*, but our schema wants a *number*. `valueAsNumber:
-true` tells the form to convert "4.50" (text) into `4.5` (a number) automatically.
+Browsers hand back input values as *text*, but the schema wants an optional *number*.
+`setValueAs` converts as you go: `"1.5"` becomes `1.5`, and an empty box becomes
+`undefined` rather than `0` or `NaN` — which matters, because `qty` is optional and
+`z.number().positive()` would reject either of those.
 
 ---
 
 ## Step 3: Connecting complex fields with `Controller`
 
-Some inputs aren't plain text boxes — like the MUI date picker or the category dropdown.
-These need the `Controller` component, which bridges React Hook Form to any custom input.
+Most of this form's inputs aren't plain text boxes — dropdowns, a date picker, autocompletes,
+a switch. These need the `Controller` component, which bridges React Hook Form to any custom
+input.
 
 Here's the **Category** dropdown:
 
@@ -167,6 +173,103 @@ Here's the **Category** dropdown:
 The **Date** field works the same way, converting between the date picker's `Date` object
 and the app's `"yyyy-MM-dd"` text format using helpers from `src/utils/date.ts`.
 
+### Autocompletes: Item, Store and Unit
+
+Three fields let you type anything *but* suggest what you've used before. **Item** and
+**Store** pull their suggestions from the database; **Unit** offers a fixed list from
+`src/constants/units.ts` (`kg`, `l`, `pack`, `dozen`, …):
+
+```tsx
+<Controller
+  name="store"
+  control={control}
+  render={({ field, fieldState }) => (
+    <Autocomplete
+      freeSolo                                   // typing something new is allowed
+      autoHighlight
+      handleHomeEndKeys
+      options={storeOptions}                     // from useExpenseSuggestions()
+      value={field.value ?? ''}
+      onChange={(_event, value) => field.onChange(value ?? '')}       // picked from the list
+      onInputChange={(_event, value) => field.onChange(value)}        // typed by hand
+      onBlur={field.onBlur}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label="Store"
+          placeholder="e.g. Walmart, Publix, Amazon"
+          error={Boolean(fieldState.error)}
+          helperText={fieldState.error?.message ?? 'Optional'}
+        />
+      )}
+    />
+  )}
+/>
+```
+
+Two details worth noticing:
+
+- **`freeSolo`** means the list is a *convenience*, not a constraint — a brand new store name
+  is perfectly valid. That's the whole reason `store` could stay a plain text field instead
+  of becoming an entity ([Guide 5](./05-the-data-layer.md)).
+- **Both `onChange` and `onInputChange` report to the form.** `onChange` fires when you pick
+  an existing option; `onInputChange` fires on every keystroke. Wiring only one of them is a
+  classic bug — the field would either ignore typing or ignore selections.
+
+`storeOptions` comes from `useExpenseSuggestions()`, which calls
+`repositories.expenses.suggestValues()` — so the suggestions are just the distinct stores
+already in your data. Nothing maintains that list; it maintains itself.
+
+### The Amount field: typing money without a decimal point
+
+**Amount** is the most unusual input in the app. It doesn't accept a decimal point at all:
+
+```tsx
+<TextField
+  label="Amount"
+  value={
+    typeof field.value === 'number' && Number.isFinite(field.value)
+      ? field.value.toFixed(decimals)     // 4.5 → "4.50"
+      : ''
+  }
+  onChange={(event) => {
+    const digits = event.target.value.replace(/\D/g, '');    // keep only 0-9
+    field.onChange(digits === '' ? undefined : parseInt(digits, 10) / 10 ** decimals);
+  }}
+  slotProps={{
+    input: { startAdornment: <InputAdornment position="start">{currencySymbol}</InputAdornment> },
+    htmlInput: { inputMode: 'numeric', 'aria-label': 'Amount' },
+  }}
+/>
+```
+
+Every keystroke is stripped to digits, read as a whole number of *minor units* (cents), and
+divided by `10 ** decimals`. Typing `4`, `5`, `0` produces `4.50`; the display always shows
+exactly `decimals` places. `decimals` comes from your settings, so a 0-decimal currency like
+JPY behaves correctly with no special-casing.
+
+Why do it this way? Free-typed decimals invite half-finished values like `"4."` or `"4.5.6"`,
+and every one of them needs a rule. Digits-only has no ambiguous states, and it matches how
+card terminals and banking apps behave. `inputMode: 'numeric'` also brings up the number pad
+on phones.
+
+### The analysis switch: an inverted checkbox
+
+The last field toggles `excludeFromAnalysis`, but the label reads "Include in analysis" —
+the *opposite* of what's stored. So the `Controller` flips it in both directions:
+
+```tsx
+<Switch
+  checked={field.value !== true}                        // stored true  → switch off
+  onChange={(event) => field.onChange(!event.target.checked)}   // switch on → stored false
+/>
+```
+
+Storing the *negative* (`excludeFromAnalysis`) while showing the *positive* ("Include") is
+deliberate: absent/`undefined` then means "counted", so every expense saved before this
+feature existed still counts, with no migration. The UI wording is friendlier as a positive
+statement, and this two-line flip is where the two conventions meet.
+
 ---
 
 ## Step 4: Validation — where Zod steps in
@@ -178,7 +281,10 @@ the form is submitted (and after that, as you fix fields). Recall the schema:
 export const expenseInputSchema = z.object({
   item: z.string().trim().min(1).max(200),
   amount: z.number().positive().finite(),
+  qty: z.number().positive().finite().optional(),
+  unit: z.string().trim().max(20).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  store: z.string().trim().max(120).optional(),
   // ...
 });
 ```
@@ -209,10 +315,15 @@ const onSubmit: SubmitHandler<ExpenseInput> = async (values) => {
   const payload: ExpenseInput = {
     item: values.item.trim(),
     amount: values.amount,
+    qty: typeof values.qty === 'number' && values.qty > 0 ? values.qty : undefined,
+    unit: values.unit && values.unit.trim().length > 0 ? values.unit.trim() : undefined,
     date: values.date,
     categoryId: values.categoryId,
     paymentMethodId: values.paymentMethodId,
+    store: values.store && values.store.trim().length > 0 ? values.store.trim() : undefined,
     notes: values.notes && values.notes.trim().length > 0 ? values.notes.trim() : undefined,
+    // Always explicit: an edit that re-includes an expense must overwrite the stored true.
+    excludeFromAnalysis: values.excludeFromAnalysis === true,
   };
   try {
     if (mode === 'edit' && initial) {
@@ -232,7 +343,13 @@ const onSubmit: SubmitHandler<ExpenseInput> = async (values) => {
 Reading this:
 
 - `values` is the validated form data — guaranteed valid, because we got here.
-- It builds a clean `payload` (trimming whitespace; turning empty notes into `undefined`).
+- It builds a clean `payload`: whitespace trimmed, and every empty optional field turned into
+  `undefined` so the database stores nothing rather than an empty string.
+- **One field breaks that pattern on purpose.** `excludeFromAnalysis` is written explicitly
+  as `true`/`false`, never `undefined`. If it were left out when false, editing an expense to
+  *re-include* it would leave the stored `true` untouched — because updates merge a patch
+  over the existing record ([Guide 12](./12-try-it-yourself-add-a-feature.md) explains that
+  merge). Being explicit is what makes the toggle work in both directions.
 - Depending on `mode`, it calls the **mutation** from [Guide 6](./06-state-and-data-fetching.md):
   `updateExpense.mutateAsync(...)` or `createExpense.mutateAsync(...)`. `mutateAsync`
   returns a Promise so we can `await` it and know when it's done.
@@ -272,7 +389,12 @@ the next guide.)
 - Forms must track values, validate them, show errors, and submit — the app uses **React
   Hook Form** (tracking) + **Zod** (validation), joined by **`zodResolver`**.
 - **Controlled inputs** mean your code owns each field's value; `register` wires up simple
-  inputs, and `Controller` wires up complex ones (dropdowns, date picker).
+  inputs (with `setValueAs` when a conversion is needed), and `Controller` wires up complex
+  ones (dropdowns, date picker, autocompletes, the switch).
+- **`freeSolo` autocompletes** suggest past items and stores without restricting you to them,
+  which is why those stay plain text fields rather than entities.
+- The **Amount** field takes digits only and scales them by your decimal precision, so there
+  are no half-typed decimals to validate.
 - The **same Zod schema** from the model powers both the TypeScript type and the runtime
   validation; invalid data never reaches your submit function.
 - On submit, the handler calls a **mutation** (`mutateAsync`), shows a success/error

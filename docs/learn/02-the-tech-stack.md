@@ -138,14 +138,15 @@ which component is shown based on the address bar, giving the *feel* of multiple
 *Analogy:* One stage, many scenes. React Router is the stage manager who changes the set
 without closing the theater.
 
-**Why here:** It powers the six screens and lets each have its own web address (e.g.
-`#/expenses`).
+**Why here:** It powers every screen and lets each have its own web address (e.g.
+`#/expenses`), including screens nested inside others (`#/settings/categories`).
 
 **Real example** — `src/app/router.tsx` maps addresses to screens:
 
 ```tsx
 { path: ROUTES.expenses, element: <ExpensesPage /> },
 { path: ROUTES.analytics, element: <AnalyticsPage /> },
+{ path: ROUTES.grid, element: <ExpenseGridPage /> },
 ```
 
 Covered fully in [Guide 4](./04-how-the-app-starts.md).
@@ -305,6 +306,15 @@ You'll also spot these in the code — no need to study them now:
 - **react-icons** — a large library of icons for categories and payment methods.
 - **framer-motion** — the gentle fade/slide animation when you switch screens.
 - **Emotion** (`@emotion/react`) — the styling engine MUI uses under the hood.
+- **vite-plugin-pwa** — generates the service worker, icons and manifest that make the app
+  installable and usable offline.
+- **Vitest** + **React Testing Library** — run the automated tests (`npm run test`).
+  `fake-indexeddb` lets the repository tests talk to a real IndexedDB API without a browser.
+- **ESLint** + **Prettier** — catch suspicious code and keep formatting consistent.
+
+> **A note on versions.** The stack moves fast: this project is on React 19, TypeScript 6,
+> Vite 8, MUI 9, Zod 4 and Recharts 3. If a tutorial you find online looks different, check
+> `package.json` for the version this project actually uses.
 
 ---
 

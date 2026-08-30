@@ -15,8 +15,9 @@ flowchart LR
     B --> C[npm ci]
     C --> D[typecheck + test]
     D --> E["npm run build<br/>(VITE_BASE_PATH = /repo-name/)"]
-    E --> F[dist/ uploaded as Pages artifact]
-    F --> G[Published to GitHub Pages URL]
+    E --> F["touch dist/.nojekyll"]
+    F --> G[dist/ uploaded as Pages artifact]
+    G --> H[Published to GitHub Pages URL]
 ```
 
 The workflow lives at [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml).
@@ -28,7 +29,7 @@ The workflow lives at [`.github/workflows/deploy.yml`](../.github/workflows/depl
 - A GitHub account.
 - This project pushed to a GitHub repository.
 - Node.js **20.19+ or 22.12+** locally if you want to build/preview yourself
-  (the app was developed on Node 25; the CI uses Node 22).
+  (CI runs Node **24**).
 
 ---
 
@@ -50,12 +51,14 @@ git push -u origin main
 
 ### 2. Enable GitHub Pages (via Actions)
 
-In your repository on GitHub:
+The workflow's `configure-pages` step runs with `enablement: true`, so on most repositories
+Pages is switched on for you by the first successful run. If it isn't (some org policies
+block it), do it by hand:
 
 1. Go to **Settings → Pages**.
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 
-That's it. There is nothing else to configure.
+There is nothing else to configure.
 
 ### 3. Trigger a deploy
 
@@ -89,11 +92,18 @@ asset URLs correctly. The workflow handles it for you:
 local production builds). Because the value is derived from the repository name,
 **renaming the repo or forking it just works** — no code changes needed.
 
-> **Routing note:** the app uses a **hash router** (`#/expenses`, `#/settings`, …).
-> This is deliberate: GitHub Pages can't do server-side URL rewrites, so a normal
-> router would 404 on refresh/deep-links. Hash routing sidesteps that entirely —
-> every route is served by the same `index.html`, so refresh and shared links
-> always work.
+> **Routing note:** the app uses a **hash router** (`#/expenses`, `#/grid`,
+> `#/settings/categories`, …). This is deliberate: GitHub Pages can't do server-side
+> URL rewrites, so a normal router would 404 on refresh/deep-links. Hash routing
+> sidesteps that entirely — every route is served by the same `index.html`, so
+> refresh and shared links always work.
+
+## Two small files that matter
+
+| File | Why it exists |
+| --- | --- |
+| `dist/.nojekyll` (created by the workflow) | GitHub Pages runs Jekyll by default, and Jekyll ignores files and folders whose names start with `_`. That would break the build output. An empty `.nojekyll` turns Jekyll off and publishes `dist/` verbatim. |
+| `_config.yml` (repo root, `exclude: [docs]`) | Keeps the `docs/` folder out of any Jekyll processing, so the Markdown documentation is never mistaken for site content. |
 
 ---
 
@@ -153,6 +163,8 @@ base path and upload `dist/`:
 | "Install" button missing | not served over HTTPS, or SW not registered | deploy to HTTPS (GitHub Pages is HTTPS); check `dist/sw.js` exists |
 | Old version keeps loading | service worker cache | the app auto-updates; hard-refresh, or accept the in-app "Reload" prompt |
 | Actions build fails on `npm ci` | `package-lock.json` not committed | commit the lockfile |
+| Actions fails at `typecheck` or `test` | the workflow gates the deploy on both | run `npm run typecheck` and `npm test` locally and fix before pushing |
+| Assets 404 even though `base` looks right | Jekyll stripped the `_`-prefixed output | make sure the `Create .nojekyll` step still runs before the upload |
 
 ---
 

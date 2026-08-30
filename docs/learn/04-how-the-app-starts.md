@@ -191,6 +191,8 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <DashboardPage /> },      // the "/" home screen
       { path: ROUTES.expenses, element: <ExpensesPage /> },
+      { path: ROUTES.analytics, element: <AnalyticsPage /> },
+      { path: ROUTES.grid, element: <ExpenseGridPage /> },
       {
         path: ROUTES.settings,                          // "/settings"
         element: <SettingsLayout />,                    // shared header + tab bar
@@ -202,6 +204,7 @@ export const router = createHashRouter([
       },
       // old bookmarks still work — they bounce to the new addresses
       { path: ROUTES.legacyCategories, element: <Navigate to={ROUTES.categories} replace /> },
+      { path: ROUTES.legacyPaymentMethods, element: <Navigate to={ROUTES.paymentMethods} replace /> },
       { path: '*', element: <NotFoundPage /> },          // anything else
     ],
   },
@@ -220,6 +223,9 @@ Let's read this:
 - `path: '*'` is the catch-all: any unknown address shows the "page not found" screen.
 - `errorElement` is a safety net: if a screen crashes, this shows a friendly error page
   instead of a blank screen.
+- Notice every `path` comes from `ROUTES` (`src/constants/routes.ts`) rather than a
+  hand-typed string. That's on purpose: links elsewhere in the app use the same constants,
+  so a renamed address can't leave a dead link behind.
 
 ### Routes inside routes: the Settings section
 
