@@ -118,6 +118,7 @@ export async function importExpensesFromCsv(
   const paymentIdx = findCol('payment method', 'payment');
   const storeIdx = findCol('store');
   const notesIdx = findCol('notes', 'note');
+  const oneTimeIdx = findCol('one-time', 'one time', 'onetime');
   const skipAnalysisIdx = findCol('skip analysis', 'skipped', 'exclude from analysis');
 
   if (dateIdx < 0 || itemIdx < 0 || amountIdx < 0) {
@@ -213,12 +214,16 @@ export async function importExpensesFromCsv(
       };
       const skipRaw =
         skipAnalysisIdx >= 0 ? (row[skipAnalysisIdx] ?? '').trim().toLowerCase() : '';
+      const oneTimeRaw = oneTimeIdx >= 0 ? (row[oneTimeIdx] ?? '').trim().toLowerCase() : '';
       if (store !== '') expense.store = store;
       if (qty !== undefined) expense.qty = qty;
       if (unit !== '') expense.unit = unit;
       if (notes !== '') expense.notes = notes;
       if (skipRaw === 'yes' || skipRaw === 'true' || skipRaw === '1') {
         expense.excludeFromAnalysis = true;
+      }
+      if (oneTimeRaw === 'yes' || oneTimeRaw === 'true' || oneTimeRaw === '1') {
+        expense.isOneTime = true;
       }
       toCreate.push(expense);
     } catch (error) {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import PaymentsIcon from '@mui/icons-material/PaymentsOutlined';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLongOutlined';
+import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -223,6 +224,14 @@ export function AnalyticsPage() {
                     value={String(totals.count)}
                     color="#0EA5E9"
                   />
+                  {totals.oneTimeTotal > 0 ? (
+                    <SummaryTile
+                      icon={<BoltOutlinedIcon />}
+                      label="One-time spend"
+                      value={formatValue(totals.oneTimeTotal)}
+                      color="#F59E0B"
+                    />
+                  ) : null}
                 </Stack>
                 <Typography variant="body2" color="text.secondary">
                   {rangeLabel}

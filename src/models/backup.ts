@@ -32,6 +32,7 @@ export const storedExpenseSchema = z
     store: z.string().optional(),
     notes: z.string().optional(),
     excludeFromAnalysis: z.boolean().optional(),
+    isOneTime: z.boolean().optional(),
     createdAt: z.number().finite().optional(),
     updatedAt: z.number().finite().optional(),
   })
@@ -49,6 +50,7 @@ export const storedExpenseSchema = z
       store: e.store,
       notes: e.notes,
       excludeFromAnalysis: e.excludeFromAnalysis,
+      isOneTime: e.isOneTime,
       createdAt: e.createdAt ?? now,
       updatedAt: e.updatedAt ?? now,
     };

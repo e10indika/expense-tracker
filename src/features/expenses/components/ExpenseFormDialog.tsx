@@ -68,6 +68,7 @@ function buildDefaults(
       store: initial.store ?? '',
       notes: initial.notes ?? '',
       excludeFromAnalysis: initial.excludeFromAnalysis === true,
+      isOneTime: initial.isOneTime === true,
     };
   }
   return {
@@ -81,6 +82,7 @@ function buildDefaults(
     store: '',
     notes: '',
     excludeFromAnalysis: false,
+    isOneTime: false,
   };
 }
 
@@ -154,6 +156,7 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
       notes: values.notes && values.notes.trim().length > 0 ? values.notes.trim() : undefined,
       // Always explicit: an edit that re-includes an expense must overwrite the stored true.
       excludeFromAnalysis: values.excludeFromAnalysis === true,
+      isOneTime: values.isOneTime === true,
     };
     try {
       if (mode === 'edit' && initial) {
@@ -451,6 +454,30 @@ export function ExpenseFormDialog({ open, mode, initial, onClose }: ExpenseFormD
                       <FormHelperText>
                         Turn off to keep this transaction as a record only — it stays out of
                         Analytics, the Dashboard and the Item Grid.
+                      </FormHelperText>
+                    </FormControl>
+                  )}
+                />
+
+                <Controller
+                  name="isOneTime"
+                  control={control}
+                  render={({ field }) => (
+                    <FormControl>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={field.value === true}
+                            onChange={(event) => field.onChange(event.target.checked)}
+                            onBlur={field.onBlur}
+                          />
+                        }
+                        label="One-time transaction"
+                      />
+                      <FormHelperText>
+                        Mark a big or unusual purchase as one-time so it still counts toward your
+                        totals, but shows up called out separately from your regular spending for
+                        the period.
                       </FormHelperText>
                     </FormControl>
                   )}

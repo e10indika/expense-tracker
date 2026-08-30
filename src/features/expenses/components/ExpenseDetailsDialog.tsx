@@ -128,6 +128,17 @@ export function ExpenseDetailsDialog({
               </DetailRow>
             ) : null}
 
+            {expense.isOneTime ? (
+              <DetailRow label="Type">
+                <Chip
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  label="One-time — called out separately from regular spending"
+                />
+              </DetailRow>
+            ) : null}
+
             <DetailRow label="Analysis">
               {isIncludedInAnalysis(expense) ? (
                 <Typography variant="body1">Included</Typography>

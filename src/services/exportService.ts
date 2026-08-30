@@ -16,6 +16,7 @@ export const CSV_HEADER: readonly string[] = [
   'Payment Method',
   'Store',
   'Notes',
+  'One-time',
   'Skip Analysis',
 ];
 
@@ -36,6 +37,7 @@ export function buildExpensesCsv(
       paymentNameById.get(expense.paymentMethodId) ?? '',
       expense.store ?? '',
       expense.notes ?? '',
+      expense.isOneTime === true ? 'Yes' : 'No',
       expense.excludeFromAnalysis === true ? 'Yes' : 'No',
     ]);
   }

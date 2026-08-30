@@ -177,6 +177,14 @@ export function ExpenseGridPage() {
               </Typography>
             </Stack>
           )}
+          {grid.rows.some((row) => row.hasOneTime) && (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1 }}>
+              <Typography sx={{ lineHeight: 1 }}>⚡</Typography>
+              <Typography variant="caption" color="text.secondary">
+                Marks items that include a one-time expense in this period
+              </Typography>
+            </Stack>
+          )}
         </Paper>
 
         <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
@@ -272,7 +280,9 @@ export function ExpenseGridPage() {
                           type="button"
                           underline="hover"
                           color="inherit"
-                          title={row.item}
+                          title={
+                            row.hasOneTime ? `${row.item} — includes a one-time expense` : row.item
+                          }
                           onClick={() =>
                             setSelection({ kind: 'item', label: row.item, item: row.item })
                           }
@@ -285,7 +295,7 @@ export function ExpenseGridPage() {
                             ...ELLIPSIS,
                           }}
                         >
-                          {row.item}
+                          {row.hasOneTime ? `⚡ ${row.item}` : row.item}
                         </Link>
                       </TableCell>
                       <TableCell

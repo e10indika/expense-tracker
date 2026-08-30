@@ -12,6 +12,9 @@ export interface AnalyticsFilter {
 export interface Totals {
   total: number;
   count: number;
+  // Portion of `total` coming from expenses flagged `isOneTime` — still part of
+  // the total, called out so regular spending for the period stays visible.
+  oneTimeTotal: number;
 }
 
 export interface CategoryTotal {

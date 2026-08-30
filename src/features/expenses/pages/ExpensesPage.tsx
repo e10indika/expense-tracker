@@ -143,6 +143,11 @@ export function ExpensesPage() {
                 <Chip size="small" label="Skipped" variant="outlined" color="warning" />
               </Tooltip>
             )}
+            {info.row.original.isOneTime ? (
+              <Tooltip title="One-time expense — called out separately from regular spending">
+                <Chip size="small" label="One-time" variant="outlined" color="info" />
+              </Tooltip>
+            ) : null}
           </Stack>
         ),
       }),

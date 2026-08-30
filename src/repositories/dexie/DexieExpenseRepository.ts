@@ -133,6 +133,7 @@ export class DexieExpenseRepository implements ExpenseRepository {
       store: input.store,
       notes: input.notes,
       excludeFromAnalysis: input.excludeFromAnalysis,
+      isOneTime: input.isOneTime,
       createdAt: now,
       updatedAt: now,
     };

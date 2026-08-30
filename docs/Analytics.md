@@ -82,6 +82,11 @@ top category, most-used payment method, top five categories, and the 30-day dail
 It filters with `isIncludedInAnalysis` up front for the aggregates but keeps the unfiltered
 array for `recent`, so the Recent list stays a faithful record view.
 
+Every `Totals` value (`{ total, count, oneTimeTotal }`) carries `oneTimeTotal` alongside the
+blended `total` — `sumTotals()` computes it by summing only the rows flagged `isOneTime`. It is
+a subset of `total`, never subtracted from it, which is what lets the UI show "$X (incl. $Y
+one-time)" without a second query.
+
 All returns are IDs and numbers. Names, colors and icons are joined in the page via
 `useCategoryMap()` / `usePaymentMethodMap()` — the repository never touches presentation.
 

@@ -148,7 +148,11 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
   }
 
   private sumTotals(rows: Expense[]): Totals {
-    return { total: sumMoney(rows.map((e) => e.amount)), count: rows.length };
+    return {
+      total: sumMoney(rows.map((e) => e.amount)),
+      count: rows.length,
+      oneTimeTotal: sumMoney(rows.filter((e) => e.isOneTime === true).map((e) => e.amount)),
+    };
   }
 
   private groupByCategory(rows: Expense[]): CategoryTotal[] {

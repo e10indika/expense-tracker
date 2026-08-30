@@ -87,6 +87,11 @@ function SpendStatCard({ label, icon, totals, color, formatValue }: SpendStatCar
             <Typography variant="caption" color="text.secondary" noWrap>
               {totals.count} {totals.count === 1 ? 'expense' : 'expenses'}
             </Typography>
+            {totals.oneTimeTotal > 0 ? (
+              <Typography variant="caption" color="warning.main" noWrap sx={{ display: 'block' }}>
+                incl. {formatValue(totals.oneTimeTotal)} one-time
+              </Typography>
+            ) : null}
           </Box>
         </Stack>
       </CardContent>
@@ -434,6 +439,9 @@ export function DashboardPage() {
                           {isIncludedInAnalysis(expense) ? null : (
                             <Chip size="small" variant="outlined" color="warning" label="Skipped" />
                           )}
+                          {expense.isOneTime ? (
+                            <Chip size="small" variant="outlined" color="info" label="One-time" />
+                          ) : null}
                           {category ? (
                             <Chip
                               size="small"

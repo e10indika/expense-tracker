@@ -14,6 +14,10 @@ export interface Expense extends BaseEntity {
   // When true the expense is kept as a record but left out of every aggregate
   // (Analytics, Dashboard, Item Grid). Absent means counted.
   excludeFromAnalysis?: boolean;
+  // When true this is a one-off/non-recurring purchase (e.g. a big or unusual
+  // buy). It still counts toward every total, but is called out separately so
+  // regular spending for the period stays visible on its own.
+  isOneTime?: boolean;
 }
 
 export const isIncludedInAnalysis = (expense: Expense): boolean =>
@@ -30,6 +34,7 @@ export const expenseInputSchema = z.object({
   store: z.string().trim().max(120).optional(),
   notes: z.string().max(1000).optional(),
   excludeFromAnalysis: z.boolean().optional(),
+  isOneTime: z.boolean().optional(),
 });
 
 export type ExpenseInput = z.infer<typeof expenseInputSchema>;

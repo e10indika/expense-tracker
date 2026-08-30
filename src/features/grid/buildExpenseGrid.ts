@@ -11,6 +11,9 @@ export interface GridRow {
   item: string;
   cells: Record<string, GridCell>;
   total: number;
+  // True when any expense contributing to this item in the visible period is
+  // flagged `isOneTime`, so the row can be marked in the UI.
+  hasOneTime: boolean;
 }
 
 export interface ExpenseGrid {
@@ -32,10 +35,12 @@ interface CellAccumulator {
 export function buildExpenseGrid(expenses: Expense[], precision = 2): ExpenseGrid {
   const dateSet = new Set<string>();
   const itemMap = new Map<string, Map<string, CellAccumulator>>();
+  const itemHasOneTime = new Map<string, boolean>();
 
   for (const expense of expenses) {
     const item = expense.item?.trim() || 'Unknown';
     dateSet.add(expense.date);
+    if (expense.isOneTime === true) itemHasOneTime.set(item, true);
     let byDate = itemMap.get(item);
     if (!byDate) {
       byDate = new Map<string, CellAccumulator>();
@@ -75,7 +80,12 @@ export function buildExpenseGrid(expenses: Expense[], precision = 2): ExpenseGri
         cells[date] = { qty, unit, amount };
         rowAmounts.push(amount);
       }
-      return { item, cells, total: sumMoney(rowAmounts, precision) };
+      return {
+        item,
+        cells,
+        total: sumMoney(rowAmounts, precision),
+        hasOneTime: itemHasOneTime.get(item) ?? false,
+      };
     });
 
   const dailyTotals: Record<string, number> = {};

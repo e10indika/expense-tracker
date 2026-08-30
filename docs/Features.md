@@ -25,6 +25,7 @@ An expense (`src/models/expense.ts`) has:
 | `store` | — | Free text, ≤120 chars, autocompletes from previously used stores. |
 | `notes` | — | ≤1000 chars. |
 | `excludeFromAnalysis` | — | When `true` the expense is kept as a record but ignored by every aggregate. |
+| `isOneTime` | — | When `true` this is a one-off/non-recurring purchase. It still counts toward every total, but is called out as a separate "one-time" figure. |
 
 Validation lives in one Zod schema (`expenseInputSchema`) that also produces the form's
 TypeScript type, so the rules and the types can never drift apart.
@@ -48,14 +49,30 @@ Skipped expenses:
 The Expenses filter bar has an **Analysis** dropdown (`All transactions` / `In analysis` /
 `Skipped`) so you can audit what you have excluded.
 
+### One-time transactions
+
+Some purchases are real spending but not part of your normal pattern — a big appliance, an
+annual renewal, a one-off gift. Turning **One-time transaction** on in the expense form flags
+`isOneTime`.
+
+Unlike Skip Analysis, a one-time expense is **not** removed from anything — it still counts
+toward every Dashboard/Analytics total. Instead:
+
+- the Expenses table and the Dashboard's "Recent expenses" list show a "One-time" chip;
+- each Dashboard spend card (Today/This Week/This Month/This Year) adds an "incl. $X one-time"
+  line whenever that period has any;
+- the Analytics summary card adds a "One-time spend" tile for the selected filter/date range;
+- it survives CSV export/import (`One-time` column — import accepts `yes`, `true` or `1`) and
+  JSON backup/restore.
+
 ---
 
 ## 🏠 Dashboard (`/`)
 
 `src/features/dashboard/pages/DashboardPage.tsx`
 
-- **Four spend cards** — Today, This Week, This Month, This Year, each with a total and an
-  expense count.
+- **Four spend cards** — Today, This Week, This Month, This Year, each with a total, an
+  expense count, and an "incl. $X one-time" line when the period includes any one-time expenses.
 - **Four metric cards** — average per day this month (based on days elapsed), your largest
   expense ever (click to open its details), the top category this month, and the most-used
   payment method this month.
@@ -119,7 +136,8 @@ is why the "+ Add Expense" button in the top bar works from any screen.
   stores you have actually typed.
 - Trend granularity toggle — day / week / month / year.
 
-**Summary card:** total spend, expense count, and the resolved date range.
+**Summary card:** total spend, expense count, a "One-time spend" tile when the range includes
+any, and the resolved date range.
 
 **Charts:**
 
@@ -181,6 +199,9 @@ A pivot of **items (rows) × dates (columns)** — the shape of a paper shopping
 
 Because the grid is an aggregate view, expenses marked "skip analysis" are excluded.
 
+An item row is prefixed with ⚡ when any expense behind it in the visible period is flagged
+`isOneTime` (hover the item name for a tooltip, and see the legend below the summary stats).
+
 ---
 
 ## ⚙️ Settings (`/settings`)
@@ -196,7 +217,7 @@ Because the grid is an aggregate view, expenses marked "skip analysis" are exclu
 - **Defaults** — pre-select a category and payment method for new expenses.
 - **Backup & restore** —
   - *Export CSV* — one row per expense: Date, Purchase Item, Category, Amount, Qty, Unit,
-    Payment Method, Store, Notes, Skip Analysis.
+    Payment Method, Store, Notes, One-time, Skip Analysis.
   - *Export JSON* — a full backup (expenses, categories, payment methods, settings).
   - *Import…* — a `.csv` **appends** expenses; a `.json` backup **replaces everything**
     after a confirmation dialog. Either way you get a summary dialog with counts of imported
