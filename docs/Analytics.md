@@ -43,6 +43,13 @@ export const toAnalyticsFilter = (state: AnalyticsFilterState): AnalyticsFilter 
 };
 ```
 
+`AnalyticsFilter` also carries `includeSkipped` — but that one isn't derived from screen state.
+Each page reads it from the global `includeExcludedInAnalysis` setting and merges it into the
+filter object itself (`{ ...toAnalyticsFilter(filterState), includeSkipped }`), so a change to
+the setting produces a new filter identity and busts the query cache exactly like any other
+filter change, with no manual invalidation needed. The Item Grid does the same with the setting
+directly, since it builds its pivot from `buildExpenseGrid()` rather than the repository.
+
 The grid's period navigation is also pure state math (`gridFilterState.ts`):
 `shiftGridPeriod` moves the anchor by a week or a month, or slides a custom range by its own
 length; `resetGridPeriod` snaps back to today.
@@ -56,14 +63,20 @@ Analytics store filter and the form's autocompletes.
 ## 2. Loading and grouping (`DexieAnalyticsRepository`)
 
 Every filtered read funnels through one private method, which is what guarantees the
-skip-from-analysis rule is applied exactly once:
+skip-from-analysis rule (and its admin override) is applied exactly once:
 
 ```ts
 private async load(filter: AnalyticsFilter): Promise<Expense[]> {
   const rows = await this.loadByDateRange(filter.from, filter.to);
-  return rows.filter((e) => isIncludedInAnalysis(e) && this.matchesFilter(e, filter));
+  return rows.filter(
+    (e) => (filter.includeSkipped === true || isIncludedInAnalysis(e)) && this.matchesFilter(e, filter),
+  );
 }
 ```
+
+`getDashboardStats(includeSkipped)` takes the same override as a plain argument instead, since
+it has no filter object — `useDashboardStats()` reads it from settings and folds it into the
+query key (`queryKeys.dashboard.stats(includeSkipped)`) for the same cache-busts-itself effect.
 
 - `loadByDateRange` uses the `date` index (`between` / `aboveOrEqual` / `belowOrEqual`), so
   IndexedDB does the range narrowing.

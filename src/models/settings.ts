@@ -12,6 +12,11 @@ export interface AppSettings {
   defaultCategoryId: ID | null;
   defaultPaymentMethodId: ID | null;
   dateFormat: string;
+  // Admin override: when true, every aggregate (Analytics, Dashboard, Item Grid)
+  // counts expenses flagged `excludeFromAnalysis` as if they weren't skipped.
+  // The per-expense flag itself is untouched, so turning this off restores the
+  // normal skip behaviour immediately.
+  includeExcludedInAnalysis: boolean;
   updatedAt: number;
 }
 
@@ -22,6 +27,7 @@ export const settingsInputSchema = z.object({
   defaultCategoryId: z.string().nullable(),
   defaultPaymentMethodId: z.string().nullable(),
   dateFormat: z.string().min(1),
+  includeExcludedInAnalysis: z.boolean(),
 });
 
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
@@ -34,4 +40,5 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'updatedAt'> = {
   defaultCategoryId: null,
   defaultPaymentMethodId: null,
   dateFormat: 'yyyy-MM-dd',
+  includeExcludedInAnalysis: false,
 };

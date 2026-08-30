@@ -61,6 +61,7 @@ describe('settingsInputSchema', () => {
     defaultCategoryId: null,
     defaultPaymentMethodId: null,
     dateFormat: 'yyyy-MM-dd',
+    includeExcludedInAnalysis: false,
   };
 
   it('accepts valid settings', () => {

@@ -87,15 +87,24 @@ export function ExpenseGridPage() {
   const { data: settings } = useSettings();
   const decimals = settings?.decimalPrecision ?? DEFAULT_SETTINGS.decimalPrecision;
   const dateFormat = settings?.dateFormat ?? DEFAULT_SETTINGS.dateFormat;
+  const includeSkipped = settings?.includeExcludedInAnalysis === true;
 
   const range = useMemo(() => resolveGridRange(filterState), [filterState]);
   const { data, isLoading, isError, error, refetch } = useExpensesInRange(range.from, range.to);
-  const drilldownFilter = useMemo(() => ({ from: range.from, to: range.to }), [range]);
+  const drilldownFilter = useMemo(
+    () => ({ from: range.from, to: range.to, includeSkipped }),
+    [range, includeSkipped],
+  );
 
-  // The pivot is an aggregate view, so expenses marked as skipped stay out of it.
+  // The pivot is an aggregate view, so expenses marked as skipped stay out of
+  // it — unless the Settings → Analysis override is on.
   const grid = useMemo(
-    () => buildExpenseGrid((data ?? []).filter(isIncludedInAnalysis), decimals),
-    [data, decimals],
+    () =>
+      buildExpenseGrid(
+        includeSkipped ? (data ?? []) : (data ?? []).filter(isIncludedInAnalysis),
+        decimals,
+      ),
+    [data, decimals, includeSkipped],
   );
 
   // The header has two stacked rows (date labels, then Qty/Price), but MUI's

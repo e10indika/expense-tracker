@@ -119,6 +119,7 @@ export const storedSettingsSchema = z.object({
   defaultCategoryId: z.string().nullable().catch(null),
   defaultPaymentMethodId: z.string().nullable().catch(null),
   dateFormat: z.string().min(1).catch('yyyy-MM-dd'),
+  includeExcludedInAnalysis: z.boolean().catch(false),
 });
 
 // Structural gate for the file. Individual array elements are re-validated by
@@ -137,6 +138,7 @@ export const backupSchema = z.object({
     defaultCategoryId: null,
     defaultPaymentMethodId: null,
     dateFormat: 'yyyy-MM-dd',
+    includeExcludedInAnalysis: false,
   }),
 });
 

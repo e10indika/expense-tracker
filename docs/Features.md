@@ -49,6 +49,13 @@ Skipped expenses:
 The Expenses filter bar has an **Analysis** dropdown (`All transactions` / `In analysis` /
 `Skipped`) so you can audit what you have excluded.
 
+**Admin override.** Settings → Analysis has an **Include excluded transactions in analysis**
+switch (`includeExcludedInAnalysis`). Turning it on makes every aggregate (Analytics, the
+Dashboard, the Item Grid) count skipped expenses as if they weren't skipped — without touching
+any individual transaction's `excludeFromAnalysis` flag or its "Skipped" chip. Turning it back
+off instantly restores the normal skip behaviour. Handy for a one-off "what does my real total
+look like" check without un-skipping every transaction by hand.
+
 ### One-time transactions
 
 Some purchases are real spending but not part of your normal pattern — a big appliance, an
@@ -215,6 +222,8 @@ An item row is prefixed with ⚡ when any expense behind it in the visible perio
 - **Regional & format** — 30 currencies (picking one adopts its natural decimal precision),
   decimal precision 0–3, and six date-format presets with a live preview of today.
 - **Defaults** — pre-select a category and payment method for new expenses.
+- **Analysis** — the "Include excluded transactions in analysis" admin override described
+  above.
 - **Backup & restore** —
   - *Export CSV* — one row per expense: Date, Purchase Item, Category, Amount, Qty, Unit,
     Payment Method, Store, Notes, One-time, Skip Analysis.

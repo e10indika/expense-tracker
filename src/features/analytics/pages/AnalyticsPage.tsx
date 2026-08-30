@@ -34,6 +34,7 @@ import type { DrilldownSelection } from '@/features/drilldown/selection';
 import { useCategoryMap } from '@/features/categories/hooks/useCategories';
 import { usePaymentMethodMap } from '@/features/paymentMethods/hooks/usePaymentMethods';
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
+import { useSettings } from '@/hooks/useSettings';
 import { formatDisplayDate } from '@/utils/date';
 import { bucketLabel, cumulate } from '@/utils/timeBuckets';
 import type { TimeGranularity } from '@/repositories';
@@ -84,8 +85,13 @@ export function AnalyticsPage() {
   const categoryMap = useCategoryMap();
   const paymentMethodMap = usePaymentMethodMap();
   const formatValue = useCurrencyFormatter();
+  const { data: settings } = useSettings();
+  const includeSkipped = settings?.includeExcludedInAnalysis === true;
 
-  const filter = useMemo(() => toAnalyticsFilter(filterState), [filterState]);
+  const filter = useMemo(
+    () => ({ ...toAnalyticsFilter(filterState), includeSkipped }),
+    [filterState, includeSkipped],
+  );
   const granularity = filterState.granularity;
 
   const totalsQuery = useAnalyticsTotals(filter);

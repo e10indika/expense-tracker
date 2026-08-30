@@ -2,7 +2,7 @@ export const queryKeys = {
   dashboard: {
     all: ['dashboard'] as const,
     summary: ['dashboard', 'summary'] as const,
-    stats: ['dashboard', 'stats'] as const,
+    stats: (includeSkipped?: boolean) => ['dashboard', 'stats', includeSkipped ?? false] as const,
   },
   analytics: {
     all: ['analytics'] as const,

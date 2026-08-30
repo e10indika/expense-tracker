@@ -322,6 +322,7 @@ export async function importBackupFromJson(
         ? settings.defaultPaymentMethodId
         : null,
     dateFormat: settings.dateFormat,
+    includeExcludedInAnalysis: settings.includeExcludedInAnalysis,
   });
 
   summary.imported = validExpenses.length;

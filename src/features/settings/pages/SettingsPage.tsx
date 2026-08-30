@@ -7,11 +7,14 @@ import {
   CardHeader,
   Divider,
   FormControl,
+  FormControlLabel,
+  FormHelperText,
   Grid,
   InputLabel,
   MenuItem,
   Select,
   Stack,
+  Switch,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -140,6 +143,10 @@ export function SettingsPage() {
   const handleDefaultPaymentChange = (event: SelectChangeEvent) => {
     const value = event.target.value;
     updateSettings.mutate({ defaultPaymentMethodId: value === '' ? null : value });
+  };
+
+  const handleIncludeExcludedChange = (event: ChangeEvent<HTMLInputElement>) => {
+    updateSettings.mutate({ includeExcludedInAnalysis: event.target.checked });
   };
 
   const runExportCsv = async () => {
@@ -417,6 +424,32 @@ export function SettingsPage() {
                 </FormControl>
               </Grid>
             </Grid>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Analysis"
+            subheader="Admin override for how skipped transactions are counted"
+          />
+          <Divider />
+          <CardContent>
+            <FormControl>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={settings.includeExcludedInAnalysis === true}
+                    onChange={handleIncludeExcludedChange}
+                  />
+                }
+                label="Include excluded transactions in analysis"
+              />
+              <FormHelperText>
+                When on, expenses marked "Skip analysis" still count toward every total, chart
+                and pivot in Analytics, the Dashboard and the Item Grid — without changing any
+                individual transaction. Turn it off to go back to excluding them.
+              </FormHelperText>
+            </FormControl>
           </CardContent>
         </Card>
 

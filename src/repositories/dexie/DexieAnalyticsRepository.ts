@@ -32,10 +32,11 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     this.db = database;
   }
 
-  async getDashboardStats(): Promise<DashboardStats> {
+  async getDashboardStats(includeSkipped = false): Promise<DashboardStats> {
     const stored = await this.db.expenses.toArray();
-    // Aggregates ignore skipped expenses; `recent` below stays a plain record list.
-    const all = stored.filter(isIncludedInAnalysis);
+    // Aggregates ignore skipped expenses (unless overridden); `recent` below
+    // stays a plain record list regardless.
+    const all = includeSkipped ? stored : stored.filter(isIncludedInAnalysis);
 
     const monthRange = rangeThisMonth();
     const monthRows = this.inRange(all, monthRange.from, monthRange.to);
@@ -98,10 +99,13 @@ export class DexieAnalyticsRepository implements AnalyticsRepository {
     return this.load(filter);
   }
 
-  // Every analytics read goes through here, so skipped expenses are excluded once.
+  // Every analytics read goes through here, so skipped expenses are excluded
+  // once — unless `includeSkipped` (the Settings → Analysis override) is set.
   private async load(filter: AnalyticsFilter): Promise<Expense[]> {
     const rows = await this.loadByDateRange(filter.from, filter.to);
-    return rows.filter((e) => isIncludedInAnalysis(e) && this.matchesFilter(e, filter));
+    return rows.filter(
+      (e) => (filter.includeSkipped === true || isIncludedInAnalysis(e)) && this.matchesFilter(e, filter),
+    );
   }
 
   private loadByDateRange(from?: string, to?: string): Promise<Expense[]> {

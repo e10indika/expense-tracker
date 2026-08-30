@@ -7,6 +7,9 @@ export interface AnalyticsFilter {
   categoryIds?: ID[];
   paymentMethodIds?: ID[];
   stores?: string[];
+  // Admin override (Settings → Analysis): when true, expenses flagged
+  // `excludeFromAnalysis` are counted anyway instead of being skipped.
+  includeSkipped?: boolean;
 }
 
 export interface Totals {
@@ -58,7 +61,7 @@ export interface DashboardStats {
 }
 
 export interface AnalyticsRepository {
-  getDashboardStats(): Promise<DashboardStats>;
+  getDashboardStats(includeSkipped?: boolean): Promise<DashboardStats>;
   totals(filter: AnalyticsFilter): Promise<Totals>;
   byCategory(filter: AnalyticsFilter): Promise<CategoryTotal[]>;
   byPaymentMethod(filter: AnalyticsFilter): Promise<PaymentMethodTotal[]>;
