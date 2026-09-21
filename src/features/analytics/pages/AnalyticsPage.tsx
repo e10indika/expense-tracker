@@ -36,7 +36,7 @@ import { usePaymentMethodMap } from '@/features/paymentMethods/hooks/usePaymentM
 import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { formatDisplayDate } from '@/utils/date';
-import { bucketLabel, cumulate } from '@/utils/timeBuckets';
+import { bucketLabel, cumulate, runningDailyAverage } from '@/utils/timeBuckets';
 import type { TimeGranularity } from '@/repositories';
 
 const TOP_ITEM_LIMIT = 12;
@@ -93,12 +93,14 @@ export function AnalyticsPage() {
     [filterState, includeSkipped],
   );
   const granularity = filterState.granularity;
+  const range = resolveRange(filterState);
 
   const totalsQuery = useAnalyticsTotals(filter);
   const byCategoryQuery = useAnalyticsByCategory(filter);
   const byPaymentQuery = useAnalyticsByPaymentMethod(filter);
   const byItemQuery = useAnalyticsByItem(filter, TOP_ITEM_LIMIT);
   const byTimeQuery = useAnalyticsByTime(filter, granularity);
+  const byDayQuery = useAnalyticsByTime(filter, 'day');
   const byMonthQuery = useAnalyticsByTime(filter, 'month');
 
   const categoryPie = useMemo<PieDatum[]>(
@@ -170,6 +172,16 @@ export function AnalyticsPage() {
     [byTimeQuery.data, granularity],
   );
 
+  const averageDailySeries = useMemo<TimeSeriesDatum[]>(
+    () =>
+      runningDailyAverage(byDayQuery.data ?? []).map((bucket) => ({
+        id: bucket.key,
+        label: bucketLabel(bucket.key, 'day'),
+        value: bucket.total,
+      })),
+    [byDayQuery.data],
+  );
+
   const monthlyBars = useMemo<BarDatum[]>(
     () =>
       (byMonthQuery.data ?? []).map((bucket) => ({
@@ -191,7 +203,6 @@ export function AnalyticsPage() {
   };
 
   const totals = totalsQuery.data;
-  const range = resolveRange(filterState);
   const rangeLabel = `${formatDisplayDate(range.from, 'MMM d, yyyy')} – ${formatDisplayDate(
     range.to,
     'MMM d, yyyy',
@@ -376,6 +387,23 @@ export function AnalyticsPage() {
                   variant="area"
                   seriesName="Cumulative"
                   onSelect={(datum) => selectPeriod(datum, granularity)}
+                />
+              </ChartCard>
+            </Grid>
+
+            <Grid size={{ xs: 12 }}>
+              <ChartCard
+                title="Running daily average"
+                subtitle={`Cumulative spend ÷ days elapsed from range start · ${DRILL_HINT.toLowerCase()}`}
+                height={{ xs: 280, md: 320 }}
+                isEmpty={averageDailySeries.length === 0}
+              >
+                <TimeSeriesChart
+                  data={averageDailySeries}
+                  formatValue={formatValue}
+                  variant="line"
+                  seriesName="Daily average"
+                  onSelect={(datum) => selectPeriod(datum, 'day')}
                 />
               </ChartCard>
             </Grid>

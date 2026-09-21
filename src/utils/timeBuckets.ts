@@ -12,7 +12,7 @@ import {
   startOfMonth,
   startOfYear,
 } from 'date-fns';
-import { sumMoney } from './money';
+import { roundMoney, sumMoney } from './money';
 import { formatDisplayDate, toISODate } from './date';
 import type { TimeBucket, TimeGranularity } from '@/repositories/AnalyticsRepository';
 
@@ -154,6 +154,25 @@ export const cumulate = (buckets: TimeBucket[], precision = 2): TimeBucket[] => 
     total = sumMoney([total, bucket.total], precision);
     count += bucket.count;
     return { key: bucket.key, total, count };
+  });
+};
+
+// Calculates the average at the end of each day in a gap-filled daily series:
+// cumulative spend since the range start / inclusive number of elapsed days.
+export const runningDailyAverage = (
+  dailyBuckets: TimeBucket[],
+  precision = 2,
+): TimeBucket[] => {
+  let cumulativeTotal = 0;
+  let cumulativeCount = 0;
+  return dailyBuckets.map((bucket, index) => {
+    cumulativeTotal = sumMoney([cumulativeTotal, bucket.total], precision);
+    cumulativeCount += bucket.count;
+    return {
+      key: bucket.key,
+      total: roundMoney(cumulativeTotal / (index + 1), precision),
+      count: cumulativeCount,
+    };
   });
 };
 
