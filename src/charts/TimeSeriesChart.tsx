@@ -4,6 +4,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -16,6 +17,7 @@ import { ChartTooltip } from './ChartTooltip';
 export interface TimeSeriesDatum {
   label: string;
   value: number;
+  secondaryValue?: number;
   // Bucket key behind the point, passed back by onSelect.
   id?: string;
 }
@@ -26,6 +28,8 @@ interface TimeSeriesChartProps {
   variant?: 'line' | 'area';
   color?: string;
   seriesName?: string;
+  secondaryColor?: string;
+  secondarySeriesName?: string;
   onSelect?: (datum: TimeSeriesDatum) => void;
 }
 
@@ -35,6 +39,8 @@ export function TimeSeriesChart({
   variant = 'line',
   color,
   seriesName = 'Total',
+  secondaryColor,
+  secondarySeriesName,
   onSelect,
 }: TimeSeriesChartProps) {
   const theme = useTheme();
@@ -64,6 +70,7 @@ export function TimeSeriesChart({
     : undefined;
 
   const strokeColor = color ?? theme.palette.primary.main;
+  const secondaryStrokeColor = secondaryColor ?? theme.palette.secondary.main;
   const gridColor = theme.palette.divider;
   const tickColor = theme.palette.text.secondary;
   const axisTick = { fill: tickColor, fontSize: 12 };
@@ -90,8 +97,30 @@ export function TimeSeriesChart({
         cursor={{ stroke: strokeColor, strokeWidth: 1, strokeDasharray: '4 4' }}
         content={<ChartTooltip formatValue={formatValue} />}
       />
+      {secondarySeriesName ? (
+        <Legend
+          verticalAlign="top"
+          align="right"
+          iconType="line"
+          wrapperStyle={{ fontSize: 12 }}
+        />
+      ) : null}
     </>
   );
+
+  const secondaryLine = secondarySeriesName ? (
+    <Line
+      type="monotone"
+      dataKey="secondaryValue"
+      name={secondarySeriesName}
+      stroke={secondaryStrokeColor}
+      strokeWidth={2}
+      strokeDasharray="6 4"
+      dot={false}
+      activeDot={{ r: 4 }}
+      isAnimationActive={false}
+    />
+  ) : null;
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -115,6 +144,7 @@ export function TimeSeriesChart({
             activeDot={{ r: 4 }}
             isAnimationActive={false}
           />
+          {secondaryLine}
         </AreaChart>
       ) : (
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }} {...chartProps}>
@@ -129,6 +159,7 @@ export function TimeSeriesChart({
             activeDot={{ r: 4 }}
             isAnimationActive={false}
           />
+          {secondaryLine}
         </LineChart>
       )}
     </ResponsiveContainer>

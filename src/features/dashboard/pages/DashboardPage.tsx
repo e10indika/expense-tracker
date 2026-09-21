@@ -43,7 +43,7 @@ import { useCurrencyFormatter } from '@/hooks/useCurrencyFormatter';
 import { useSettings } from '@/hooks/useSettings';
 import { useDashboardStats } from '../hooks/useDashboardStats';
 import { formatDisplayDate } from '@/utils/date';
-import { cumulate } from '@/utils/timeBuckets';
+import { cumulate, runningDailyAverage } from '@/utils/timeBuckets';
 import { isIncludedInAnalysis } from '@/models/expense';
 import { DEFAULT_SETTINGS } from '@/models/settings';
 import { ROUTES } from '@/constants/routes';
@@ -157,9 +157,11 @@ export function DashboardPage() {
 
   const trendSeries = useMemo<TimeSeriesDatum[]>(() => {
     if (!stats) return [];
-    return stats.last30DaysDaily.map((bucket) => ({
+    const averages = runningDailyAverage(stats.last30DaysDaily);
+    return stats.last30DaysDaily.map((bucket, index) => ({
       label: formatDisplayDate(bucket.key, 'MMM d'),
       value: bucket.total,
+      secondaryValue: averages[index]?.total,
     }));
   }, [stats]);
 
@@ -371,10 +373,16 @@ export function DashboardPage() {
         <Grid size={{ xs: 12, md: 7 }}>
           <ChartCard
             title="Expense trend"
-            subtitle="Last 30 days"
+            subtitle="Daily spend with running daily average · Last 30 days"
             isEmpty={trendSeries.length === 0}
           >
-            <TimeSeriesChart data={trendSeries} formatValue={formatValue} variant="area" />
+            <TimeSeriesChart
+              data={trendSeries}
+              formatValue={formatValue}
+              variant="area"
+              seriesName="Daily spend"
+              secondarySeriesName="Daily average"
+            />
           </ChartCard>
         </Grid>
 
