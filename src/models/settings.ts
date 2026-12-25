@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ID } from './common';
-import { SETTINGS_ID } from '@/constants/app';
+import { SETTINGS_ID } from '../constants/app';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 

@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from '@/App';
 import { ensureSeeded } from '@/storage/seed';
+import { acceptSignIn, apiUrl } from '@/repositories/http/client';
 
-void ensureSeeded().catch(console.error);
+if (apiUrl) acceptSignIn();
+else void ensureSeeded().catch(console.error);
 
 const container = document.getElementById('root');
 if (!container) {

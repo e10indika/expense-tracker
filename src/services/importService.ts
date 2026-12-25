@@ -6,7 +6,7 @@ import type { Category } from '@/models/category';
 import type { PaymentMethod } from '@/models/paymentMethod';
 import { parseCsv } from '@/utils/csv';
 import { DEFAULT_COLOR_PALETTE } from '@/constants/colors';
-import { db } from '@/storage/db';
+import { SETTINGS_ID } from '@/constants/app';
 import {
   backupSchema,
   storedCategorySchema,
@@ -212,8 +212,7 @@ export async function importExpensesFromCsv(
         date,
         paymentMethodId,
       };
-      const skipRaw =
-        skipAnalysisIdx >= 0 ? (row[skipAnalysisIdx] ?? '').trim().toLowerCase() : '';
+      const skipRaw = skipAnalysisIdx >= 0 ? (row[skipAnalysisIdx] ?? '').trim().toLowerCase() : '';
       const oneTimeRaw = oneTimeIdx >= 0 ? (row[oneTimeIdx] ?? '').trim().toLowerCase() : '';
       if (store !== '') expense.store = store;
       if (qty !== undefined) expense.qty = qty;
@@ -297,32 +296,32 @@ export async function importBackupFromJson(
     }
   }
 
-  await db.transaction('rw', db.expenses, db.categories, db.paymentMethods, async () => {
-    await db.expenses.clear();
-    await db.categories.clear();
-    await db.paymentMethods.clear();
-    if (validCategories.length > 0) await db.categories.bulkPut(validCategories);
-    if (validPaymentMethods.length > 0) await db.paymentMethods.bulkPut(validPaymentMethods);
-    if (validExpenses.length > 0) await db.expenses.bulkPut(validExpenses);
-  });
-
   const categoryIds = new Set(validCategories.map((c) => c.id));
   const paymentIds = new Set(validPaymentMethods.map((p) => p.id));
   const { settings } = backup;
-  await repos.settings.update({
-    themeMode: settings.themeMode,
-    currency: settings.currency,
-    decimalPrecision: settings.decimalPrecision,
-    defaultCategoryId:
-      settings.defaultCategoryId && categoryIds.has(settings.defaultCategoryId)
-        ? settings.defaultCategoryId
-        : null,
-    defaultPaymentMethodId:
-      settings.defaultPaymentMethodId && paymentIds.has(settings.defaultPaymentMethodId)
-        ? settings.defaultPaymentMethodId
-        : null,
-    dateFormat: settings.dateFormat,
-    includeExcludedInAnalysis: settings.includeExcludedInAnalysis,
+  await repos.backup.restore({
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    expenses: validExpenses,
+    categories: validCategories,
+    paymentMethods: validPaymentMethods,
+    settings: {
+      id: SETTINGS_ID,
+      updatedAt: Date.now(),
+      themeMode: settings.themeMode,
+      currency: settings.currency,
+      decimalPrecision: settings.decimalPrecision,
+      defaultCategoryId:
+        settings.defaultCategoryId && categoryIds.has(settings.defaultCategoryId)
+          ? settings.defaultCategoryId
+          : null,
+      defaultPaymentMethodId:
+        settings.defaultPaymentMethodId && paymentIds.has(settings.defaultPaymentMethodId)
+          ? settings.defaultPaymentMethodId
+          : null,
+      dateFormat: settings.dateFormat,
+      includeExcludedInAnalysis: settings.includeExcludedInAnalysis,
+    },
   });
 
   summary.imported = validExpenses.length;

@@ -2,7 +2,6 @@ import type { Repositories } from '@/repositories';
 import type { ID } from '@/models/common';
 import type { Expense } from '@/models/expense';
 import type { BackupData } from '@/models/backup';
-import { BACKUP_VERSION } from '@/models/backup';
 import { toCsv } from '@/utils/csv';
 import { todayISO } from '@/utils/date';
 
@@ -45,20 +44,7 @@ export function buildExpensesCsv(
 }
 
 export async function buildBackupData(repos: Repositories): Promise<BackupData> {
-  const [expenses, categories, paymentMethods, settings] = await Promise.all([
-    repos.expenses.getAll(),
-    repos.categories.getAll(),
-    repos.paymentMethods.getAll(),
-    repos.settings.get(),
-  ]);
-  return {
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    expenses,
-    categories,
-    paymentMethods,
-    settings,
-  };
+  return repos.backup.export();
 }
 
 export function downloadTextFile(filename: string, mime: string, content: string): void {

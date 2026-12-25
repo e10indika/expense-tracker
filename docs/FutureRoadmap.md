@@ -1,5 +1,9 @@
 # Future Roadmap
 
+> Cloudflare D1, owner-only GitHub sign-in, and private GitHub backups are now implemented.
+> See [Cloud storage & backups](CloudStorage.md) for setup and current behavior.
+> Browser-only descriptions below apply when `VITE_API_URL` is unset.
+
 This document describes where the app can go next. The current release is a complete,
 offline-first, browser-only expense tracker with **no backend**. The architecture was built
 so that the biggest future step — adding a real backend — requires **no changes to the UI**.

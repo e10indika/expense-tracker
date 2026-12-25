@@ -1,5 +1,9 @@
 # Architecture
 
+> Cloudflare D1, owner-only GitHub sign-in, and private GitHub backups are now implemented.
+> See [Cloud storage & backups](CloudStorage.md) for setup and current behavior.
+> Browser-only descriptions below apply when `VITE_API_URL` is unset.
+
 This document describes the architecture of the Expense Tracker: an offline-first,
 single-page personal finance app that stores all data locally in the browser (IndexedDB).
 

@@ -24,8 +24,7 @@ export default defineConfig(({ command }) => {
         manifest: {
           name: 'Expense Tracker',
           short_name: 'Expenses',
-          description:
-            'Offline-first personal expense tracker for logging spending and tracking budgets.',
+          description: 'Personal expense tracker for logging spending and tracking budgets.',
           theme_color: THEME_COLOR,
           background_color: BACKGROUND_COLOR,
           display: 'standalone',
@@ -48,10 +47,16 @@ export default defineConfig(({ command }) => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
-            if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id))
+            if (
+              /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(
+                id,
+              )
+            )
               return 'vendor-react';
-            if (/[\\/]node_modules[\\/]@mui[\\/]x-date-pickers[\\/]/.test(id)) return 'vendor-mui-x';
-            if (/[\\/]node_modules[\\/]@mui[\\/]icons-material[\\/]/.test(id)) return 'vendor-mui-icons';
+            if (/[\\/]node_modules[\\/]@mui[\\/]x-date-pickers[\\/]/.test(id))
+              return 'vendor-mui-x';
+            if (/[\\/]node_modules[\\/]@mui[\\/]icons-material[\\/]/.test(id))
+              return 'vendor-mui-icons';
             if (/[\\/]node_modules[\\/](@mui|@emotion)[\\/]/.test(id)) return 'vendor-mui';
             if (
               /[\\/]node_modules[\\/](recharts|recharts-scale|react-smooth|victory-vendor|d3-[^\\/]+|internmap|decimal\.js-light)[\\/]/.test(

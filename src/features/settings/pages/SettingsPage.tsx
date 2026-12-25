@@ -1,3 +1,4 @@
+import { CloudStorageCard } from '../components/CloudStorageCard';
 import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, MouseEvent } from 'react';
 import {
@@ -39,14 +40,8 @@ import { CURRENCIES, findCurrency } from '@/constants/currencies';
 import { formatDisplayDate, todayISO } from '@/utils/date';
 import type { ID } from '@/models/common';
 import type { ThemeMode } from '@/models/settings';
-import {
-  exportBackupJson,
-  exportExpensesCsv,
-} from '@/services/exportService';
-import {
-  importBackupFromJson,
-  importExpensesFromCsv,
-} from '@/services/importService';
+import { exportBackupJson, exportExpensesCsv } from '@/services/exportService';
+import { importBackupFromJson, importExpensesFromCsv } from '@/services/importService';
 import type { ImportSummary } from '@/services/importService';
 import { clearAllExpenses, resetApplication } from '@/services/maintenanceService';
 
@@ -247,7 +242,7 @@ export function SettingsPage() {
     setConfirmClear(false);
     setBusy(true);
     try {
-      await clearAllExpenses();
+      await clearAllExpenses(repos);
       await queryClient.invalidateQueries();
       notify({ message: 'All expenses cleared', severity: 'success' });
     } catch (error) {
@@ -264,7 +259,7 @@ export function SettingsPage() {
     setConfirmReset(false);
     setBusy(true);
     try {
-      await resetApplication();
+      await resetApplication(repos);
       setMode('system');
       await queryClient.invalidateQueries();
       notify({ message: 'Application reset to defaults', severity: 'success' });
@@ -294,6 +289,7 @@ export function SettingsPage() {
   return (
     <>
       <Stack spacing={3}>
+        <CloudStorageCard />
         <Card>
           <CardHeader title="Appearance" subheader="Choose how the app looks" />
           <Divider />
@@ -445,8 +441,8 @@ export function SettingsPage() {
                 label="Include excluded transactions in analysis"
               />
               <FormHelperText>
-                When on, expenses marked "Skip analysis" still count toward every total, chart
-                and pivot in Analytics, the Dashboard and the Item Grid — without changing any
+                When on, expenses marked "Skip analysis" still count toward every total, chart and
+                pivot in Analytics, the Dashboard and the Item Grid — without changing any
                 individual transaction. Turn it off to go back to excluding them.
               </FormHelperText>
             </FormControl>
@@ -454,10 +450,7 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader
-            title="Backup & restore"
-            subheader="Export your data or bring it back"
-          />
+          <CardHeader title="Backup & restore" subheader="Export your data or bring it back" />
           <Divider />
           <CardContent>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexWrap: 'wrap' }}>
@@ -502,7 +495,11 @@ export function SettingsPage() {
 
         <Card variant="outlined" sx={{ borderColor: 'error.main' }}>
           <CardHeader
-            title={<Typography variant="h6" color="error">Danger zone</Typography>}
+            title={
+              <Typography variant="h6" color="error">
+                Danger zone
+              </Typography>
+            }
             subheader="These actions cannot be undone"
           />
           <Divider />
@@ -528,9 +525,9 @@ export function SettingsPage() {
               </Button>
             </Stack>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              <strong>Clear all expenses</strong> removes only your expense records. <strong>Reset
-              application</strong> wipes everything and restores the default categories, payment
-              methods and settings.
+              <strong>Clear all expenses</strong> removes only your expense records.{' '}
+              <strong>Reset application</strong> wipes everything and restores the default
+              categories, payment methods and settings.
             </Typography>
           </CardContent>
         </Card>

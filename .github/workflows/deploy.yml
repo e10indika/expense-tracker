@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: '24'
           cache: npm
 
       - name: Install dependencies
@@ -37,26 +37,22 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Check Worker bundle
+        run: npm run worker:check
+
+      - name: Require cloud database configuration
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: test -n "$VITE_API_URL" || { echo "Set repository variable VITE_API_URL before deploying."; exit 1; }
+
       - name: Build
         run: npm run build
         env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
-      
       - name: Check build output
-        run: 
-          echo "Current directory!"
-          pwd
+        run: test -s dist/index.html
 
-          echo "Root files!"
-          ls -la
-
-          echo "Dist!"
-          ls -la dist || true
-
-          echo "Index files!"
-          find . -name index.html -type f
-          
-      # 👇 Add this step
       - name: Create .nojekyll
         run: touch dist/.nojekyll
 

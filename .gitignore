@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloud credentials, local env files, local D1 databases and financial exports
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+worker/.wrangler/
+expense-tracker-backup*.json
+expense-tracker-browser-backup*.json

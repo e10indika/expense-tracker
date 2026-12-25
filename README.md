@@ -1,9 +1,12 @@
 # Expense Tracker
 
-An **offline-first personal expense tracker** that runs entirely in your browser.
-All data lives locally in IndexedDB — **no account, no server, no network** required.
-It's a single-page app that builds to static files and deploys to any static host,
-including **GitHub Pages**, and installs as a **PWA** that works offline.
+A personal expense tracker with **Cloudflare D1 storage**, owner-only GitHub sign-in,
+and daily backups to a **separate private GitHub repository**, designed for the
+providers' free plans. The React frontend deploys to **GitHub Pages** as a PWA.
+
+**Cloud setup is required before deploying:** follow [Cloud storage & backups](docs/CloudStorage.md).
+Without `VITE_API_URL`, local development uses browser-only IndexedDB; export
+backups regularly in that mode. Cloud saving requires an internet connection.
 
 > **New to frontend development?** Start with the step-by-step learning guide in
 > [`docs/learn/`](docs/learn/README.md) — it explains this project's real code from
@@ -13,7 +16,7 @@ including **GitHub Pages**, and installs as a **PWA** that works offline.
 
 - **Expenses** — add, edit, duplicate, view, and delete; item, amount, date, category and
   payment method, plus optional quantity + unit, store, and notes. Fast table with
-  server-side pagination and sorting (scales to 100k+ rows).
+  pagination and sorting (scales to 100k+ rows).
 - **Dashboard** — today/week/month/year spending, average daily, largest expense, top
   category & payment method, a 30-day trend, a cumulative-spend chart, and recent activity.
 - **Analytics** — pie / bar / line charts with date-range, category, payment-method and
@@ -34,7 +37,7 @@ including **GitHub Pages**, and installs as a **PWA** that works offline.
   full JSON backup/restore.
 - **Settings** — light/dark/system theme, currency, decimal precision, default
   category/payment method, date format, and a danger zone (clear expenses / factory reset).
-- **PWA** — installable, offline-capable, auto-updating.
+- **PWA** — installable, auto-updating; cloud saves require a connection.
 
 ## Tech stack
 
@@ -44,7 +47,8 @@ including **GitHub Pages**, and installs as a **PWA** that works offline.
 - **react-router-dom 7** — hash-based data router (`createHashRouter`)
 - **TanStack Query 5** — cache layer over the repository interface
 - **TanStack Table 8** — the expenses data table
-- **Dexie 4** — typed IndexedDB wrapper (the storage backend)
+- **Cloudflare Workers + D1** — authenticated API and durable cloud storage
+- **Dexie 4** — optional browser-only storage and migration source
 - **React Hook Form 7** + **Zod 4** — forms and schema validation
 - **Recharts 3** — analytics charts
 - **date-fns 4** — date utilities
@@ -66,22 +70,28 @@ npm run typecheck  # type-check without emitting
 
 ## Architecture in one line
 
-`UI (pages/components) → hooks (TanStack Query) → useRepositories() → repository interfaces → Dexie/IndexedDB`
+`UI → hooks (TanStack Query) → repositories → authenticated Worker API → Cloudflare D1`
 
-The UI never touches the database directly — it depends only on repository *interfaces*.
-Swapping to a real REST backend later means providing a different implementation of those
-interfaces; **no UI changes required**. See [Architecture](docs/Architecture.md).
+Local browser-only mode uses Dexie/IndexedDB behind the same repository interfaces.
+
+The UI never touches the database directly — it depends only on repository _interfaces_.
+Cloud and browser backends share filtering and analytics behavior. Export, restore, and
+reset use the selected backend. See [Cloud storage & backups](docs/CloudStorage.md).
 
 ## Deployment
 
-Push to GitHub and enable **Settings → Pages → GitHub Actions**. The included workflow
+First configure the Worker, database, OAuth, backup repository, and `VITE_API_URL`
+using [the setup guide](docs/CloudStorage.md). Then push to GitHub and enable **Settings → Pages → GitHub Actions**. The included workflow
 ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) type-checks, tests, builds
 with the base path set to your repo name, and publishes to GitHub Pages automatically. Full
 details in [Deployment](docs/Deployment.md).
 
-> Your expense data never leaves your device — only the static app is deployed.
+> In cloud mode, expenses are stored in D1 and backed up to your private GitHub repository.
+> Never include expense backups or credentials in the public frontend repository.
 
 ## Documentation
+
+- **[Cloud storage & backups](docs/CloudStorage.md)** — free-plan setup, owner sign-in, migration, and recovery.
 
 - **[Learning guide](docs/learn/README.md)** — beginner-friendly, step-by-step walkthrough
   of the implementation (start here if you're learning).

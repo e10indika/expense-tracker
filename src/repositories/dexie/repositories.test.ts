@@ -220,3 +220,27 @@ describe('DexieAnalyticsRepository', () => {
     expect(byMonth.find((b) => b.key === '2026-02')?.total).toBe(300);
   });
 });
+
+// Export and restore must use the injected backend and commit all tables together.
+describe('BackupRepository', () => {
+  it('exports defaults even when preferences have not been initialized', async () => {
+    const data = await repos.backup.export();
+    expect(data.version).toBe(1);
+    expect(data.settings.currency).toBe('USD');
+    expect(data.expenses).toEqual([]);
+  });
+
+  it('restores IDs and rolls back a failed replacement', async () => {
+    const category = await repos.categories.create({ name: 'Original', color: '#123456', icon: 'category' });
+    const payment = await repos.paymentMethods.create({ name: 'Cash', icon: 'cash' });
+    const expense = await repos.expenses.create({ item: 'Record', amount: 3, date: '2026-12-24', categoryId: category.id, paymentMethodId: payment.id });
+    const backup = await repos.backup.export();
+    await repos.expenses.clear();
+    await repos.backup.restore(backup);
+    expect(await repos.expenses.getAll()).toEqual([expense]);
+    const invalid = { ...backup, categories: [...backup.categories, { ...category, id: 'duplicate-name' }] };
+    await expect(repos.backup.restore(invalid)).rejects.toThrow();
+    expect(await repos.expenses.getAll()).toEqual([expense]);
+    expect(await repos.categories.getAll()).toEqual([category]);
+  });
+});

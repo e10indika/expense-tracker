@@ -126,11 +126,11 @@ export const storedSettingsSchema = z.object({
 // the import service (with the stored*Schema above) so that a single bad row
 // is skipped rather than failing the whole restore.
 export const backupSchema = z.object({
-  version: z.number().catch(BACKUP_VERSION),
+  version: z.literal(BACKUP_VERSION),
   exportedAt: z.string().catch(''),
-  expenses: z.array(z.unknown()).catch([]),
-  categories: z.array(z.unknown()).catch([]),
-  paymentMethods: z.array(z.unknown()).catch([]),
+  expenses: z.array(z.unknown()),
+  categories: z.array(z.unknown()),
+  paymentMethods: z.array(z.unknown()),
   settings: storedSettingsSchema.catch({
     themeMode: 'system',
     currency: 'USD',

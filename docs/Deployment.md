@@ -1,5 +1,9 @@
 # Deployment Guide
 
+> Cloudflare D1, owner-only GitHub sign-in, and private GitHub backups are now implemented.
+> See [Cloud storage & backups](CloudStorage.md) for setup and current behavior.
+> Browser-only descriptions below apply when `VITE_API_URL` is unset.
+
 This app is a **100% static, browser-only Single Page Application**. There is no
 server, database, or API to run — `npm run build` produces a folder of static
 files (`dist/`) that any static host can serve. This guide focuses on the

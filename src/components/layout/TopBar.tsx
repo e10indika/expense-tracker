@@ -9,6 +9,8 @@ import { APP_NAME } from '@/constants/app';
 import { useThemeMode } from '@/app/providers/ThemeModeProvider';
 import { useExpenseDialog } from '@/features/expenses/context/ExpenseDialogProvider';
 import type { ThemeMode } from '@/models/settings';
+import { apiRequest, apiUrl, forgetSession } from '@/repositories/http/client';
+import { useSnackbar } from '@/app/providers/SnackbarProvider';
 
 const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
   light: 'dark',
@@ -29,6 +31,18 @@ interface TopBarProps {
 export function TopBar({ onMenuClick }: TopBarProps) {
   const { mode, setMode } = useThemeMode();
   const { openAdd } = useExpenseDialog();
+  const { notify } = useSnackbar();
+  const signOut = async () => {
+    try {
+      await apiRequest('session', 'DELETE');
+      forgetSession();
+    } catch (error) {
+      notify({
+        message: error instanceof Error ? error.message : 'Could not sign out',
+        severity: 'error',
+      });
+    }
+  };
 
   const renderModeIcon = () => {
     if (mode === 'light') return <LightModeIcon />;
@@ -69,6 +83,24 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </Box>
 
         <Box sx={{ flexGrow: 1 }} />
+        <Tooltip
+          title={
+            apiUrl
+              ? 'Expenses are saved to your cloud database'
+              : 'Data is stored only in this browser. Configure cloud storage to protect it.'
+          }
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              display: { xs: 'none', md: 'block' },
+              color: apiUrl ? 'success.main' : 'warning.main',
+            }}
+          >
+            {apiUrl ? 'Cloud storage' : 'Browser storage only'}
+          </Typography>
+        </Tooltip>
+        {apiUrl && <Button onClick={() => void signOut()}>Sign out</Button>}
 
         <Button
           variant="contained"

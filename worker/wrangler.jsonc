@@ -1,0 +1,34 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "expense-tracker-api",
+	"main": "index.ts",
+	"compatibility_date": "2026-01-01",
+	"workers_dev": true,
+	"vars": {
+		"APP_URL": "https://e10indika.github.io/expense-tracker/",
+		"GITHUB_CLIENT_ID": "Ov23liC2rfpB4aAN9uKA",
+		"ALLOWED_GITHUB_ID": "9604201",
+		"BACKUP_REPOSITORY": "e10indika/expense-tracker-backups",
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "expense-tracker",
+			"database_id": "b670a9bf-8603-4da9-b6fa-bd6cc3a40bf0",
+			"migrations_dir": "migrations",
+		},
+		{
+			"binding": "expense_tracker",
+			"database_name": "expense-tracker",
+			"database_id": "b670a9bf-8603-4da9-b6fa-bd6cc3a40bf0"
+		},
+	],
+	"triggers": {
+		"crons": [
+			"17 3 * * *"
+		]
+	},
+	"observability": {
+		"enabled": true
+	},
+}
